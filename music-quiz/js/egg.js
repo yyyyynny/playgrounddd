@@ -9,6 +9,13 @@ const CODE = 'YYYYYNNY'; // 한글 입력 상태에서도 되게 글자가 아�
 const TAPS = 8;          // 제목을 이만큼 연달아 누르면 열린다
 const TAP_GAP = 600;     // 연달아로 치는 간격(ms)
 
+// 「흥」 — 잠긴 창을 연달아 닫으려 하면(바깥 누르기 · 끌어내리기 — 이 창은 closedby="none" 이라 Esc 는 아무 일도 없다) 처음 두 번은 도리도리, 세 번째에 고개를 휙 돌리며 삐진다.
+// 두 번째부터 삐지면 고개가 너무 자주 휙휙 돌아가 정신없다. 간격이 HUFF_GAP 보다 벌어지면 처음부터 다시 센다
+export const HUFF_AFTER = 3;
+export const HUFF_GAP = 1500; // ms
+export const HUFF_MS = 1300;  // 삐져 있는 시간(ms) — 그동안의 거절은 못 들은 척한다. style.css 의 huff 애니메이션 길이와 같게
+export const refusalStreak = (count, gapMs) => (gapMs <= HUFF_GAP ? count + 1 : 1);
+
 // 시트는 data-locked 라 닫기 버튼으로만 닫힌다(제목을 더 눌러도 바깥 클릭으로 닫히지 않게).
 // sheet: 이스터에그 dialog, trigger: 제목 요소, open: 시트 여는 함수, onOpen: 열기 직전에 할 일(퀴즈 소리 멈춤)
 export function initEgg({ sheet, trigger, open, onOpen }) {

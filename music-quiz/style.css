@@ -356,6 +356,8 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
   transition: transform var(--t-sheet) var(--ease-spring);
 }
 .sheet[open] { display: flex; }
+/* 끄는 동안 영상(iframe)이 포인터를 가로채지 않게 — 마우스로 끌어내리다 영상 위로 가면 놓는 순간을 못 받아 창이 내려간 채 멈췄다 */
+.sheet.is-dragging iframe { pointer-events: none; }
 /* 화면 높이만큼 내려 보낸다 — 자기 높이(105%)만큼만 내리면, 가운데에 뜨는 넓은 화면에서는 머리가 화면에 남았다가 닫히는 순간 툭 사라진다 */
 .sheet.is-closing { transform: translateY(100dvh); }
 .sheet::backdrop { background: var(--backdrop); transition: opacity var(--t-sheet) var(--ease-spring); }
@@ -381,9 +383,41 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
 .sheet-body { overflow-y: auto; padding: 0 22px 18px; overscroll-behavior: contain; }
 .sheet-foot { padding: 0 22px max(18px, env(safe-area-inset-bottom)); }
 .sheet-foot .primary-btn { margin-top: 4px; }
-/* 닫기를 거절할 때의 흔들림 — ence 저장소의 shake 키프레임 */
+/* 닫기를 거절할 때의 흔들림(도리도리) — ence 저장소의 shake 키프레임.
+   transform 이 아니라 translate 를 움직여, 끌어내렸다 제자리로 돌아오는 transform 전환과 섞인다(덮어써 튀지 않게) */
 .sheet.is-refused { animation: refuse var(--t-mid) var(--ease-out); }
-@keyframes refuse { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
+@keyframes refuse { 0%, 100% { translate: 0; } 25% { translate: -6px 0; } 55% { translate: 5px 0; } 80% { translate: -2px 0; } }
+
+/* 「흥」 — 연달아 닫으려 하면 목(아래 가운데)을 축으로 고개를 휙 돌리고 턱을 든 채 버티다가 천천히 돌아온다.
+   돌릴 때만 살짝 넘치고(튕기듯 휙), 돌아올 때는 넘침 없이. --huff-dir 은 돌리는 쪽(1 오른쪽, -1 왼쪽). 길이는 egg.js HUFF_MS 와 같게 */
+.sheet.is-huffing { animation: huff 1.3s both; transform-origin: 50% 100%; }
+@keyframes huff {
+  0% { translate: 0; rotate: 0deg; animation-timing-function: cubic-bezier(.2, 1.5, .45, 1); }
+  15% { translate: calc(var(--huff-dir, 1) * 22px) -8px; rotate: calc(var(--huff-dir, 1) * var(--huff-rot, 5deg)); }
+  68% { translate: calc(var(--huff-dir, 1) * 20px) -7px; rotate: calc(var(--huff-dir, 1) * var(--huff-rot, 5deg) * .92); animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+  100% { translate: 0; rotate: 0deg; }
+}
+/* 얼굴: 창 위에 반투명 재질을 한 겹 깔고 그린다(영상 위에서도 읽히게). 고개를 돌리는 순간 톡 튀어나온다 */
+.huff {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  display: grid; place-content: center; justify-items: center; gap: 4px;
+  border-radius: inherit; color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+  opacity: 0; transition: opacity 220ms var(--ease-out);
+}
+.sheet.is-huffing .huff { opacity: 1; transition-duration: 90ms; }
+.huff svg { width: clamp(180px, 30vw, 280px); height: auto; overflow: visible; scale: var(--huff-dir, 1) 1; }
+.huff-blush { fill: #ff8fa3; stroke: none; opacity: .55; }
+.huff-word {
+  font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+  translate: calc(var(--huff-dir, 1) * 34px) 0; rotate: calc(var(--huff-dir, 1) * -8deg);
+}
+.sheet.is-huffing .huff svg { animation: huff-pop 420ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.sheet.is-huffing .huff-word { animation: huff-pop 420ms 110ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.sheet.is-huffing .huff-puff { animation: huff-puff 600ms 160ms var(--ease-out) both; }
+@keyframes huff-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes huff-puff { from { opacity: 0; transform: translateX(-8px); } 40% { opacity: 1; } to { opacity: 0; transform: translateX(6px); } }
 
 /* 이스터에그 — 영상을 실제 보이는 높이(--app-h, app.js trackViewport)에 맞춰 화면에 들어가는 가장 큰 16:9 로 둔다 */
 #eggSheet { max-width: min(100%, 960px); max-height: var(--app-h, 100dvh); }

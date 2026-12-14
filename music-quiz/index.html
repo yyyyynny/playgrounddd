@@ -180,6 +180,18 @@
     <button class="egg-bar" id="eggListBtn" type="button" aria-expanded="false" aria-controls="eggList"><span>목록</span><span id="eggCount"></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
     <div class="egg-list" id="eggList" inert><ol></ol></div>
   </div>
+  <!-- 「흥」 얼굴: 연달아 닫으려 할 때만 잠깐 보인다(app.js huff). 오른쪽으로 고개를 돌린 모습으로 그리고, 왼쪽이면 뒤집는다 -->
+  <div class="huff" aria-hidden="true">
+    <svg viewBox="0 0 160 112" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse class="huff-blush" cx="50" cy="66" rx="11" ry="6.5"/>
+      <ellipse class="huff-blush" cx="106" cy="63" rx="11" ry="6.5"/>
+      <path d="M40 30 L60 36 M92 33 L112 26"/>
+      <path d="M41 50 Q51 55 61 50 M93 47 Q103 52 113 47"/>
+      <path d="M76 64 q9 -2 9 4 q0 4 -6 4 q6 0 6 4 q0 6 -9 4"/>
+      <path class="huff-puff" d="M98 78 l11 -2 M100 85 l12 2 M99 92 l9 5" stroke-width="4"/>
+    </svg>
+    <span class="huff-word">흥!</span>
+  </div>
 </dialog>
 
 <!-- 열어 둔 탭에서 새 판이 올라온 것을 알아챘을 때만 뜬다(app.js checkNewVersion). 새로고침은 누를 때만 한다 -->
