@@ -430,6 +430,12 @@ function openSheet(dlg) {
 }
 function closeSheet(dlg) {
   if (!dlg.open || dlg.classList.contains('is-closing')) return;
+  if (dlg.classList.contains('is-huffing')) {
+    // 삐져 돌아선 채로 닫으면 그 자세에서 이어서 내려가게 — 애니메이션만 떼면 전환 없이 순간이동해 사라졌다
+    dlg.style.transform = getComputedStyle(dlg).transform;
+    dlg.classList.remove('is-huffing');
+    void dlg.offsetWidth;
+  }
   dlg.style.transition = '';
   dlg.style.transform = '';
   dlg.classList.add('is-closing');
@@ -468,9 +474,9 @@ function huff(dlg, x) {
   const r = dlg.getBoundingClientRect();
   huffDir = x === undefined ? -huffDir : (x < r.left + r.width / 2 ? 1 : -1);
   dlg.style.setProperty('--huff-dir', huffDir);
-  // 기울이는 각도는 창 너비에 맞춘다 — 같은 각도면 넓은 창(데스크톱)은 귀퉁이가 너무 크게 들려 어지럽다. 귀퉁이가 약 22px 들리게
-  dlg.style.setProperty('--huff-rot', `${(Math.atan2(22, r.width / 2) * 180) / Math.PI}deg`);
-  try { navigator.vibrate?.(36); } catch { /* 진동 미지원 */ } // 「흥」 한 번 — 고개를 돌리는 그 순간에
+  // 원근 거리를 창 너비에 비례시켜, 좁은 휴대폰 창과 넓은 데스크톱 창이 같은 정도로 돌아서 보이게
+  dlg.style.setProperty('--huff-p', `${Math.round(r.width * 2)}px`);
+  try { navigator.vibrate?.([0, 330, 40]); } catch { /* 진동 미지원 */ } // 돌아서며 「쿵」 내려앉는 순간(style.css huff 25%)에 한 번
   dlg.classList.remove('is-refused');
   dlg.classList.add('is-huffing');
   // 애니메이션 끝 이벤트 대신 시간으로 푼다 — 동작 줄이기에서는 움직임 없이 얼굴만 이만큼 보여 준다
