@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모른 척, 곁눈질 · 음악 퀴즈 표정 시안</title><style>
+:root{color-scheme:light;--ink:#191b24;--muted:#5b5c65;--rule:#d5d3cb;--accent:#e5484d;--paper:#f7f6f2;font:100%/1.5 system-ui,"맑은 고딕",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure,ol{margin:0}body{word-break:keep-all;overflow-wrap:break-word}button,input{font:inherit;color:inherit}button,label,summary{cursor:pointer}button{border:0;background:none}button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden],dialog:not([open]){display:none!important}
+main{max-width:1040px;margin:auto;padding:26px clamp(14px,4vw,44px) 44px}.intro{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:16px;border-top:2px solid var(--ink);padding:16px 0 20px}.intro small{font-weight:680;color:var(--muted);font-size:.8rem}.intro h1{font-size:clamp(2.6rem,5.6vw,4.1rem);line-height:1.08;letter-spacing:-.085em}.intro em{color:var(--accent);font-style:normal}.intro p{max-width:29em;font-size:.93rem;color:var(--muted);line-height:1.7}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.choice{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 9px;border:1px solid var(--rule);border-radius:12px;background:#fffcf7;font-weight:750;letter-spacing:-.045em}.choice svg{width:78px;height:45px;flex-shrink:0}.choice span{text-align:left}.choice small{display:block;color:var(--muted);font-size:.64rem;font-weight:650;letter-spacing:.03em}.choice[aria-pressed=true]{background:white;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.player-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:16px 0 8px}.player-head h2{font-size:1.32rem;letter-spacing:-.055em}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.switch,#replay,.reopen{border:1px solid var(--rule);background:#fff;border-radius:999px;padding:6px 11px;min-height:44px;font-size:.82rem;font-weight:650;display:inline-flex;align-items:center;gap:5px}.switch input{accent-color:var(--ink);margin:0}#replay,.reopen{background:var(--ink);color:white;border-color:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.device{--surface:#fff;--surface2:#eef1f8;--ink:#14182a;--muted:#6a7186;--line:#e3e7f0;--bg:#f3f5fa;--scrim:rgb(20 24 42/.32);--material:rgb(255 255 255/.91);--shadow:0 -8px 27px #14182a24;color:var(--ink);background:var(--bg);max-width:450px;width:100%;margin:auto}.device.dark{--surface:#191d27;--surface2:#222736;--ink:#eef1f8;--muted:#9097ab;--line:#2a3040;--bg:#0f1219;--scrim:rgb(0 0 0/.48);--material:rgb(25 29 39/.92);--shadow:0 -8px 27px #0005}
+figcaption{font-size:.74rem;font-weight:730;display:flex;align-items:center;gap:6px;margin:0 0 5px 3px;color:var(--muted)}figcaption::before{content:"";width:8px;height:8px;background:#fff;border:1px solid #85858b;border-radius:50%}.dark-label::before{background:#191d27;border-color:#191d27}
+.device{position:relative;isolation:isolate;height:clamp(365px,36vw,406px);border:1px solid var(--line);border-radius:22px;overflow:hidden}.wall{position:absolute;inset:0;pointer-events:none;padding:16px 6.5%;transform:scale(.95);transform-origin:top}.wall header{display:flex;align-items:center;justify-content:space-between;gap:8px}.wall b{font-size:1.08rem;letter-spacing:-.05em}.wall small{font-size:.68rem;color:var(--muted)}.wall-nav{margin:12px 0 16px;display:flex;gap:7px}.wall-nav span{padding:5px 10px;border:1px solid var(--line);border-radius:20px;background:var(--surface);font-size:.69rem}.quiz{padding:16px;background:var(--surface);border-radius:24px;text-align:left;color:var(--muted);font-size:.72rem}.quiz b{display:grid;place-items:center;width:100px;height:100px;margin:14px auto;background:var(--surface2);border-radius:18px;font-size:2.5rem;color:var(--ink)}
+.outside{position:absolute;inset:0;width:100%;height:100%;background:var(--scrim);touch-action:manipulation}.outside:active{opacity:1}.outside:focus-visible{outline-offset:-4px}.tap{position:absolute;top:15%;width:21px;height:21px;margin:-10px;border:2px solid var(--accent);border-radius:50%;box-shadow:inset 0 0 0 3px #fff9;opacity:0;pointer-events:none}.mount{position:absolute;inset:auto 0 0;pointer-events:none;display:flex;justify-content:center}.sheet{--huff-dir:1;--huff-p:750px;pointer-events:auto;display:flex;flex-direction:column;position:relative;inset:auto;width:calc(100% - 14px);max-width:390px;max-height:354px;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);overflow:hidden;transform-origin:50% 100%;backdrop-filter:none;-webkit-backdrop-filter:none}.sheet.is-huffing,.device[data-phase=closing] .sheet{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+.sheet-head{position:relative;display:flex;align-items:center;gap:6px;flex:none;padding:22px 12px 8px 22px;touch-action:none;cursor:grab}.sheet-head::before{content:"";position:absolute;left:50%;top:8px;margin-left:-18px;width:36px;height:5px;background:var(--muted);opacity:.44;border-radius:4px}.sheet-head h2{font-size:1.12rem;line-height:1.2;font-weight:800;letter-spacing:-.025em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.next,.close{display:inline-flex;align-items:center;justify-content:center;color:var(--ink);flex:none}.next{border:1px solid var(--line);background:var(--surface2);padding:4px 8px;border-radius:20px;font-size:.74rem;gap:3px}.close{width:44px;height:44px;border-radius:50%}.icon{width:16px;height:16px}.close .icon{width:21px;height:21px}.sheet-body{overflow:auto;overscroll-behavior:contain;padding:0 22px 18px}
+.egg-video{aspect-ratio:16/9;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;padding:0 16px 18px;color:#fff;border-radius:18px;background:linear-gradient(120deg,#191a20,#30323a 76%,#262830)}.vinyl{width:65%;aspect-ratio:1;position:absolute;z-index:-1;right:-7%;top:-18%;border-radius:50%;background:repeating-radial-gradient(circle,#303139 0 2px,#41424a 3px,#26272e 4px 6px);border:1px solid #55555d;box-shadow:-6px 10px 18px #1114}.vinyl::after{content:"";position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle,#202128 0 5%,#e6e2db 6% 100%)}.track-artist{font-size:.66rem;color:#dfdfe3}.track-label{font-weight:800;font-size:1.2rem;letter-spacing:-.035em;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.egg-video::after{content:"";position:absolute;left:16px;right:16px;bottom:10px;height:2px;background:linear-gradient(to right,#eee 0 19%,#ffffff45 19% 100%)}
+.egg-bar{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:9px 12px;border:0;border-radius:18px;background:var(--surface2);color:var(--ink);font-size:.84rem;font-weight:600}.egg-bar span:first-child{flex:1;text-align:left}.song-count,.egg-bar .icon{color:var(--muted)}.egg-bar .icon{transform:rotate(90deg)}.egg-bar[aria-expanded=true] .icon{transform:rotate(-90deg)}.egg-list{padding-block:5px}.egg-list button{display:block;padding:5px;font-size:.8rem;text-align:left}
+.reopen{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+
+.sheet{--dots:var(--ink)}[data-theme=dark] .sheet .features{filter:drop-shadow(0 0 0.8px rgb(209 217 233 / 0.1))}
+.mount{transform-origin:50% 100%}.sheet{--ui:1;--eyes:0;--grid:0;--huff-dir:1;--huff-p:780px;isolation:isolate;transform-origin:50% 100%;background:var(--surface);backdrop-filter:none;overflow:hidden}
+.egg-video{opacity:var(--video,1)}.sheet-head h2,.sheet-head .next,.egg-bar,.egg-list{opacity:var(--ui)}.sheet-head [data-close]{opacity:calc(.44 + .56 * var(--ui))}.sheet-head::before{z-index:1}.huff{z-index:1;position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none;background:linear-gradient(calc(180deg - var(--huff-dir,1)*90deg),transparent 24%,color-mix(in srgb,var(--ink) var(--edge,0%),transparent));border-radius:inherit}.huff::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,var(--dots) .55px,transparent .85px);background-size:4px 4px;opacity:var(--grid);pointer-events:none}.huff::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--surface) .46px,transparent .8px) 0 0 / 4px 4px;opacity:calc(var(--eyes)*0.045)}.face-set{position:relative;display:grid;justify-items:center;align-content:center;width:100%;opacity:var(--eyes)}.face-set svg{display:block;width:min(76%,270px);height:auto;overflow:visible}.is-huffing .sheet-body{pointer-events:none}.readout{margin:10px 0 0;font-size:.84rem;color:var(--muted)}.readout strong{color:var(--ink);margin-right:8px}
+.notes{margin-top:16px;border-top:1px solid var(--ink)}.notes dl{margin:0}.notes dl>div{display:grid;grid-template-columns:6.4rem 1fr;gap:12px;border-bottom:1px solid var(--rule);padding:8px 0;font-size:.89rem}.notes dt{font-weight:720}.notes dd{margin:0}.notes details{padding:10px 0;border-bottom:1px solid var(--rule);font-size:.87rem}.notes summary{font-weight:690}.notes details p{margin:8px 0;color:var(--muted)}
+@media(max-width:720px){main{padding-top:14px}.intro{grid-template-columns:1fr;gap:7px;padding:12px 0}.pair{grid-template-columns:1fr;gap:12px}.device,figure{width:100%;max-width:420px;margin:auto}.device{height:382px}.choice{display:grid;justify-items:center;gap:0;padding:6px 2px;font-size:.78rem}.choice svg{width:60px;height:34px}.choice span{text-align:center}.choice small{display:inline;margin-right:3px}.notes dl>div{grid-template-columns:5rem 1fr;gap:5px}}
+@media(max-width:390px){.device{height:352px}.sheet-head{padding-left:16px}.sheet-body{padding-inline:16px}.face-set svg{width:min(76%,244px)}.choice small{display:none}}
+
+@media(prefers-contrast:more){.sheet,.choice{outline:1px solid currentColor}}
+.features{fill:var(--face-ink)}svg[data-mouth]{--face-ink:var(--day-ink)}
+[data-theme=dark] svg[data-mouth]{--face-ink:var(--night-ink)}
+.cheeks{fill:#d88688}[data-theme=dark] .cheeks{fill:#efaaa9}
+.lash{fill:none;stroke:var(--face-ink);stroke-width:.13;stroke-linecap:round}svg[data-tint=on] .aperture{fill:var(--eye-wash)}.pigment{stop-color:var(--face-ink)}.soft-pigment{stop-color:color-mix(in srgb,var(--face-ink) 83%,var(--surface,#fff))}.spark{fill:color-mix(in srgb,#fff 78%,var(--face-ink))}
+svg[data-mouth=off] .mouth{display:none}
+.mouth{fill:var(--face-ink)}.mouth[data-line=on]{fill:none;stroke:var(--face-ink);stroke-width:1.8;stroke-linecap:round}
+.view-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.view-tools select{font:inherit;font-weight:650;font-size:.84rem;border:1px solid var(--rule);background:white;color:var(--ink);padding:6px 9px;border-radius:9px;min-height:40px}.view-tools label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.84rem}
+.pair[data-view=on],.pair[data-view=off]{grid-template-columns:minmax(0,1fr)}.pair figure{min-width:0}.pair figcaption{color:var(--ink)}.pair figcaption::before{display:none}
+@media(max-width:720px){.pair[data-view=both]{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pair[data-view=both] .device{height:clamp(210px,55vw,350px);border-radius:15px}.pair[data-view=both] .sheet{width:calc(100% - 6px);border-radius:17px 17px 0 0}.pair[data-view=both] .sheet-head{padding:12px 4px 2px 7px;gap:1px}.pair[data-view=both] .sheet-head h2{font-size:.69rem}.pair[data-view=both] .sheet-head::before{width:22px;height:3px;top:4px;margin-left:-11px}.pair[data-view=both] .next{padding:0;font-size:0;gap:0;width:44px;height:44px;border-color:transparent;background:transparent}.pair[data-view=both] .close{width:44px;height:44px}.pair[data-view=both] .sheet-body{padding:0 6px 5px}.pair[data-view=both] .wall small,.pair[data-view=both] .wall-nav{display:none}.pair[data-view=both] .egg-video{border-radius:8px;padding:4px 7px 7px}.pair[data-view=both] .egg-bar{margin-top:4px;padding:3px 6px;font-size:.66rem}.pair[data-view=both] .face-set svg{width:92%}.pair[data-view=both] .wall{padding:6px}.pair[data-view=both] .wall b{font-size:.75rem}.pair[data-view=both] .track-label{font-size:.78rem}}
+</style></head><body><main>
+<header class="intro"><div><small>음악 퀴즈 · 이스터에그</small><h1>모른 척, <em>곁눈질.</em></h1></div><p>창 바깥을 세 번 연달아 누르세요. 손잡이를 끌어내려도 한 번으로 셉니다. 두 번은 도리도리, 세 번째엔 눈길이 비껴갑니다.</p></header>
+<div class="choices" role="group" aria-label="재생할 표정"><button class="choice" type="button" value="1"><svg viewBox="0 0 160 100" aria-hidden="true"></svg><span><small>01</small>살금 앵두눈</span></button><button class="choice" type="button" value="2"><svg viewBox="0 0 160 100" aria-hidden="true"></svg><span><small>02</small>꾸벅 살구눈</span></button><button class="choice" type="button" value="3"><svg viewBox="0 0 160 100" aria-hidden="true"></svg><span><small>03</small>딴청 잎새눈</span></button></div>
+<section aria-labelledby="selected"><div class="player-head"><h2 id="selected"></h2><div class="controls"><button type="button" id="replay">다시 보기</button><label class="switch"><input type="checkbox" id="loop" checked>자동 반복</label><label class="switch"><input type="checkbox" id="slow">0.25배</label><label class="switch"><input type="checkbox" id="reduce">동작 줄이기</label></div></div>
+<div class="view-tools"><label>비교 방식 <select id="view"><option value="both">입 있음 · 없음 나란히</option><option value="on">입 있음만</option><option value="off">입 없음만</option></select></label><label>화면 밝기 <select id="theme"><option value="light">라이트</option><option value="dark">다크</option></select></label></div><div class="pair" data-view="both"><figure><figcaption>입 있음</figcaption>
+    <div class="device light" data-theme="light" data-mouth="on">
+      <div class="wall" aria-hidden="true"><header><b>감상 퀴즈</b><small>맞음 0 · 시도 0</small></header><div class="wall-nav"><span>전체 목록</span><span>집중 학습</span><span>다시 섞기</span></div><div class="quiz">문제 1 / 32<b>01</b></div></div>
+      <button class="outside" type="button" aria-label="입 있음 모형 바깥 누르기"></button><i class="tap" aria-hidden="true"></i>
+      <div class="mount"><dialog class="sheet" id="eggSheet" aria-labelledby="title-on" data-locked closedby="none" open>
+        <div class="sheet-head"><h2 id="title-on"></h2><button class="next" type="button" aria-label="다음 곡">다음 곡<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><button class="close" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+        <div class="sheet-body"><div class="egg-video" aria-label="영상 자리"><div class="vinyl" aria-hidden="true"></div><span class="track-artist"></span><span class="track-label"></span></div>
+          <button class="egg-bar" aria-expanded="false" aria-controls="list-on"><span>목록</span><span class="song-count"></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><div id="list-on" class="egg-list" hidden></div>
+        </div>
+        <div class="huff" aria-hidden="true"><div class="face-set"><svg viewBox="0 0 160 100" aria-hidden="true"></svg></div></div>
+      </dialog></div><button type="button" class="reopen" hidden>다시 열기</button>
+    </div>
+  </figure><figure><figcaption>입 없음</figcaption>
+    <div class="device light" data-theme="light" data-mouth="off">
+      <div class="wall" aria-hidden="true"><header><b>감상 퀴즈</b><small>맞음 0 · 시도 0</small></header><div class="wall-nav"><span>전체 목록</span><span>집중 학습</span><span>다시 섞기</span></div><div class="quiz">문제 1 / 32<b>01</b></div></div>
+      <button class="outside" type="button" aria-label="입 없음 모형 바깥 누르기"></button><i class="tap" aria-hidden="true"></i>
+      <div class="mount"><dialog class="sheet" id="eggSheet-off" aria-labelledby="title-off" data-locked closedby="none" open>
+        <div class="sheet-head"><h2 id="title-off"></h2><button class="next" type="button" aria-label="다음 곡">다음 곡<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><button class="close" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+        <div class="sheet-body"><div class="egg-video" aria-label="영상 자리"><div class="vinyl" aria-hidden="true"></div><span class="track-artist"></span><span class="track-label"></span></div>
+          <button class="egg-bar" aria-expanded="false" aria-controls="list-off"><span>목록</span><span class="song-count"></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><div id="list-off" class="egg-list" hidden></div>
+        </div>
+        <div class="huff" aria-hidden="true"><div class="face-set"><svg viewBox="0 0 160 100" aria-hidden="true"></svg></div></div>
+      </dialog></div><button type="button" class="reopen" hidden>다시 열기</button>
+    </div>
+  </figure></div>
+<p class="readout"><strong>재생 상태</strong><span id="status" role="status"></span></p></section>
+<section class="notes" aria-label="표정의 두 박자와 디자인 원칙"><dl><div><dt>첫 박자</dt><dd id="beat1"></dd></div><div><dt>둘째 박자</dt><dd id="beat2"></dd></div><div><dt>디자인 원칙</dt><dd id="principle"></dd></div><div><dt>추천 · 입 있음</dt><dd><b>살금 앵두눈</b> · 눈만 몰래 돌아오는 사이 옆에 모인 작은 입은 딴청을 지킨다.</dd></div></dl>
+<details><summary>창의 움직임과 발광면</summary><p>창 아래를 축으로 삼아 세로축으로만 돌립니다. 흔들리던 중에 다시 눌러도 그때의 각도와 속도에서 이어집니다. 창 내용이 잦아드는 동안 같은 면의 발광점과 눈이 밝아집니다. 돌아와서도 시선을 피한 채 원래 곡 화면이 켜집니다.</p><p>창과 손잡이를 같은 앞면에 둔다. 영상은 제자리에서 먼저 꺼지고 같은 면의 고정된 점 사이로 눈이 켜진다.</p></details></section></main>
+<script type="application/json" id="proposals-data">{"시트":{"HUFF_AFTER":3,"HUFF_GAP":1500,"HUFF_MS":1400,"도리시간":320,"원근너비배수":2,"회전축":"50% 100%","스프링":{"도리":{"감쇠비":0.82,"응답초":0.13},"회전":{"감쇠비":0.86,"응답초":0.3},"눈꺼풀":{"감쇠비":1,"응답초":0.17},"턱":{"감쇠비":1,"응답초":0.24},"발광":{"감쇠비":1,"응답초":0.13,"회복응답초":0.205},"시선":{"감쇠비":1,"응답초":0.099},"기울기":{"감쇠비":1,"응답초":0.18},"깜빡임":{"감쇠비":1,"응답초":0.096,"회복응답초":0.236},"입":{"감쇠비":1,"응답초":0.21}},"도리목표":[{"시각":0,"각도":-4.8},{"시각":72,"각도":4.2},{"시각":155,"각도":-1.7},{"시각":221,"각도":0}],"흥목표":[{"시각":0,"각도":0,"발광":1},{"시각":106,"각도":29},{"시각":285,"각도":24},{"시각":950,"각도":0},{"시각":1136,"발광":0}],"자동누름":[440,970,1500],"반복쉼":840,"정지시각":480,"표면":{"어두운번짐반경":0.8,"어두운번짐불투명도":0.1,"점간격":4,"점불투명도":0.017,"눈격자농도":0.045,"가장자리농도":0.043,"영상꺼짐":0.48,"눈켜짐":0.5,"글자꺼짐":0.72}},"이식":{"입력":"app.js의 refuse()와 huff()에서 세 번째 입력을 받으면 --huff-dir과 --huff-p를 설정하고 시트와 눈의 시간표를 함께 시작한다.","창":".sheet.is-refused / .sheet.is-huffing","얼굴":".huff","방향":"--huff-dir","원근":"--huff-p","재질":"창과 손잡이를 같은 앞면에 둔다. 영상은 제자리에서 먼저 꺼지고 같은 면의 고정된 점 사이로 눈이 켜진다.","단위":"시각은 밀리초, 각도는 도, 반응 시간은 초다. 시선 +1은 외면, −1은 누른 쪽이다. 눈의 좌표계는 가로 160, 세로 100이다. 열림은 기준 높이의 비율이며 눈차는 양쪽에 반대 부호로 더한다.","기존효과":"시트와 얼굴에 걸린 기존 도리·흥·얼굴 확대 키프레임을 새 시간표로 교체한다. 세 번째 입력의 착지 진동도 함께 뺀다.","눈도형":"mountEyes(svg, 입있음)은 창을 준비할 때 한 번 호출한다. 입 유무는 svg.dataset.mouth의 on·off로 같은 재생 중에도 바꿀 수 있다. paintEyes(parts, spec, pose, dir)가 같은 눈 윤곽과 입 경로에 현재 값을 그린다.","시간표":"makeHuffMotion(spec, m, dir, 현재회전)이 회전·점등과 눈·입 시간 함수를 만든다. 입모음은 감쇠비 1의 독립 스프링이며 두 큰 박자에만 목표를 바꾼다. 동작을 줄이면 heldPose(spec, m)로 눈과 입을 함께 고정한다.","면그리기":"paintHuffSurface(sheet, parts, spec, pose, dir, energy, angle, m)는 시트의 색·점등과 눈을 한 번에 갱신한다. 회전과 입력은 앱에 남긴다.","바닥":"넓은 화면에서도 #eggSheet는 아래에 붙인다. 회전하는 창은 하단 가운데가 축이다. 원래 가운데 창을 사용하는 다른 대화상자는 적용 범위에서 뺀다.","표시":"이전 얼굴의 문구·볼·화난 표식과 확대 애니메이션을 새 얼굴로 교체한다. 얼굴 안에는 글자를 그리지 않는다. 동시에 비교하는 두 창은 같은 시간·같은 방향·같은 색을 쓴다."},"시안":[{"번호":1,"이름":"살금 앵두눈","박자":["둥근 앵두눈이 먼저 옆을 보고 창이 따라 돌아선다.","입을 한쪽으로 모아 버티고, 눈만 한 번 확인한 뒤 다시 딴청을 피운다."],"원칙":"연속성 · 창이 멎은 사이 눈만 한 번 고개 돌린 쪽을 떠난다.","눈":{"너비":25,"높이":32,"간격":48,"중심높이":51,"어깨":0.49,"윗둥글기":0.6,"아랫둥글기":0.62,"이동폭":6.2,"속눈썹":2.9,"반사점":0.235,"볼빛":0.21,"밝은색":"#765c72","어두운색":"#d0bfd8","속빛":false,"비낌":0,"볼너비":6.6,"볼높이":3.1},"시작":{"열림":0.99,"시선":0,"턱":0,"눈차":0.005,"기울기":0,"감김":0,"입모음":0.14},"눈목표":[{"시각":0,"열림":0.97,"턱":0.12,"기울기":1,"입모음":0.38},{"시각":40,"시선":0.93},{"시각":270,"열림":0.82,"턱":0.43,"눈차":0.035,"기울기":3,"입모음":0.88},{"시각":592,"시선":-0.6,"기울기":1,"눈차":-0.012},{"시각":736,"시선":0.91,"기울기":3,"눈차":0.035}],"대표시각":[80,240,480,688,896],"장면이름":["눈길 먼저","홱 돌아섬","딴청","몰래 확인","다시 외면"],"입":{"모양":"삐죽","너비":10.4,"두께":4,"높이":72,"쏠림":3.8}},{"번호":2,"이름":"꾸벅 살구눈","박자":["넓고 둥근 살구눈이 비스듬히 외면한다.","입을 작게 다문 채 버티고 한 번 감았다가 느긋하게 뜬다."],"원칙":"공간의 일관성 · 창의 바닥과 볼의 자리를 지킨 채 눈꺼풀만 감긴다.","눈":{"너비":30,"높이":28,"간격":53,"중심높이":51,"어깨":0.41,"윗둥글기":0.58,"아랫둥글기":0.66,"이동폭":5,"속눈썹":0,"반사점":0.14,"볼빛":0.23,"밝은색":"#80604e","어두운색":"#dbc8ae","속빛":false,"비낌":0,"볼너비":8,"볼높이":3.6},"시작":{"열림":0.99,"시선":0,"턱":0,"눈차":0.005,"기울기":0,"감김":0,"입모음":0.14},"눈목표":[{"시각":0,"열림":0.97,"턱":0.12,"기울기":1,"입모음":0.38},{"시각":40,"시선":0.84},{"시각":270,"열림":0.89,"턱":0.52,"눈차":0.014,"기울기":2,"입모음":0.85},{"시각":596,"감김":1},{"시각":686,"감김":0}],"대표시각":[80,240,480,688,864],"장면이름":["비껴보기","돌아섬","다문 채 버팀","한 번 깜빡","느리게 뜸"],"입":{"모양":"다문 선","너비":8.1,"두께":2.3,"높이":70,"쏠림":2.9}},{"번호":3,"이름":"딴청 잎새눈","박자":["잎처럼 둥글게 비낀 눈이 속빛을 데리고 먼저 돌아선다.","누른 쪽 눈꺼풀이 조금 먼저 내려오고 작은 세모입이 한쪽에 멎는다."],"원칙":"절제 · 두 눈이 내려오는 작은 시간 차로 버티는 마음을 보인다.","눈":{"너비":29,"높이":28,"간격":49,"중심높이":51,"어깨":0.51,"윗둥글기":0.45,"아랫둥글기":0.59,"이동폭":5.6,"속눈썹":0,"반사점":0.14,"볼빛":0,"밝은색":"#776b86","어두운색":"#c8c2d6","속빛":true,"비낌":0.36,"볼너비":8,"볼높이":3.6},"시작":{"열림":0.99,"시선":0,"턱":0,"눈차":0.005,"기울기":0,"감김":0,"입모음":0.14},"눈목표":[{"시각":0,"열림":0.97,"턱":0.12,"기울기":1,"입모음":0.38},{"시각":40,"시선":0.9},{"시각":64,"열림":0.912,"눈차":0.075,"턱":0.18,"기울기":1.4},{"시각":248,"열림":0.869,"눈차":0.031,"턱":0.4,"기울기":2.5,"입모음":0.9}],"대표시각":[80,192,288,480,1088],"장면이름":["눈길 먼저","한 눈 먼저","뒤따른 눈","버팀","외면 유지"],"입":{"모양":"둥근 세모","너비":8.5,"두께":3.9,"높이":72,"쏠림":2.4}}],"추천":{"번호":1,"입":"있음","이유":"눈만 몰래 돌아오는 사이 옆에 모인 작은 입은 딴청을 지킨다."},"모형곡목":["유우리 – 베텔기우스","tuki. – 만찬가","DAZBEE – I Really Want to Stay at Your House","음율 – 피차일반","한로로 – 시간을 달리네","QWER – 눈물참기","Miiro – 계절범죄 (feat. 새빛)","Flow Music – 밤하늘기차","Sereno – 새벽 별과 소년의 노래","Avicii – The Nights","꽃감이 – 칵테일 사랑","Miiro – 목숨 (feat. 아카네 리제)","Miiro – 괴물이 피는 숲 (feat. 도비비)","GAYLE – abcdefu","Carly Rae Jepsen – Call Me Maybe","Olivia Rodrigo – good 4 u","YOASOBI – 밤을 달리다","아이리 칸나 – 최종화 (Acoustic Ver.)","AKMU – 어떻게 이별까지 사랑하겠어, 널 사랑하는 거지","윤하 – 혜성","NewJeans – Ditto","숀 – 웨이백홈","경서예지 X 전건호 – 다정히 내 이름을 부르면","Hebi – 늘 (EVER)","BIGBANG – BLUE","DAZBEE – 忘れじの言の葉 (잊혀지지 못할 언어)","달쑤 – 꿈꾸던 어른이 되었나요?","チョーキューメイ(쵸큐메이) – 貴方の恋人になりたい (당신의 연인이 되고 싶어)","소연 – 퇴사할게여 (Narr. 기안84)","The Kid LAROI, Justin Bieber – STAY"]}</script>
+<script>const clamp=n => Math.max(0, Math.min(1,n));
+const ease=n => { const k=clamp(n); return k*k*(3-2*k); };
+function spring(x, velocity, goal, dt, damping, response) {
+  const w = 2 * Math.PI / response, a = x - goal, s = dt / 1000;
+  const exp = Math.exp(-damping * w * s);
+  if (damping === 1) {
+    const b = velocity + w * a, z = a + b * s;
+    return [goal + exp * z, exp * (b - w * z)];
+  }
+  const wd = w * Math.sqrt(1 - damping * damping), b = (velocity + damping * w * a) / wd;
+  const c = Math.cos(wd * s), sin = Math.sin(wd * s), z = a * c + b * sin;
+  return [goal + exp * z, exp * (wd * (b * c - a * sin) - damping * w * z)];
+}
+function makeTrack(keys, property, initial, settings, sign=1, end=0) {
+  const events=keys.filter(key=>key[property]!==undefined);
+  let [x,v]=initial, prev=0, goal=x;
+  let response=settings.응답초;
+  const frames=[{at:0,x,v,goal,response}];
+  for(const e of events){
+    [x,v]=spring(x,v,goal,e.시각-prev,settings.감쇠비,response);
+    prev=e.시각;goal=e[property]*sign;
+    response=goal<x && settings.회복응답초 ? settings.회복응답초 : settings.응답초;
+    frames.push({at:prev,x,v,goal,response});
+  }
+  return ms=>{
+    const f=frames.findLast(k=>k.at<=ms)??frames[0];
+    const [position,velocity]=spring(f.x,f.v,f.goal,Math.max(0,ms-f.at),settings.감쇠비,f.response);
+    if(!end || ms<end-48)return [position,velocity];
+    const u=Math.min(1,(ms-end+48)/48), weight=1-u*u*(3-2*u);
+    return [weight*position,weight*velocity-125*u*(1-u)*position];
+  };
+}
+function mountEyes(svg,withMouth=true) {
+  svg.dataset.mouth=withMouth?'on':'off';
+  const eye='<g class="eye"><path class="lash"/><path class="aperture"/><ellipse class="spark"/></g>';
+  mountEyes.serial=(mountEyes.serial??0)+1;
+  const tint='eye-wash-'+mountEyes.serial;
+  svg.innerHTML='<defs><linearGradient id="'+tint+'" x1="0" y1="0" x2="1" y2=".75"><stop offset=".18" class="pigment"/><stop offset="1" class="soft-pigment"/></linearGradient></defs><g class="features"><g class="cheeks"><ellipse/><ellipse/></g><g class="gaze">'+eye+eye+'</g><path class="mouth"/></g>';
+  svg.style.setProperty('--eye-wash','url(#'+tint+')');
+  return {svg, gaze:svg.querySelector('.gaze'), cheeks:svg.querySelector('.cheeks'), mouth:svg.querySelector('.mouth'),
+    pair:[...svg.querySelectorAll('.eye')].map(el=>({el, lash:el.children[0], aperture:el.children[1], spark:el.children[2]}))};
+}
+function paintEyes(parts,spec,pose,side) {
+  const g=spec.눈, mouth=spec.입, blink=clamp(pose.감김), gaze=pose.시선*side;
+  if(parts.spec!==spec){
+    parts.spec=spec;
+    parts.svg.style.setProperty('--day-ink',g.밝은색);
+    parts.svg.style.setProperty('--night-ink',g.어두운색);
+    parts.svg.dataset.tint=g.속빛?'on':'off';
+    parts.cheeks.setAttribute('opacity',g.볼빛);
+    for(const [i,cheek] of [...parts.cheeks.children].entries()){
+      cheek.setAttribute('cx',80+(i-.5)*(g.간격+g.너비*1.20));
+      cheek.setAttribute('cy',g.중심높이+g.높이*.52);
+      cheek.setAttribute('rx',g.볼너비/2);cheek.setAttribute('ry',g.볼높이/2);
+    }
+  }
+  parts.gaze.setAttribute('transform','translate('+gaze*g.이동폭+' '+(-3.5*pose.턱)+')');
+  parts.pair.forEach(({el,lash,aperture,spark},i)=>{
+    const outer=i*2-1, near=outer*side;
+    const open=clamp(pose.열림+near*pose.눈차);
+    const halfW=g.너비*.5*(1-.17*blink-near*pose.시선*.023);
+    const halfH=1.25+(g.높이*open*.5-1.25)*(1-blink);
+    const base=g.중심높이+g.높이*(.47-.055*blink);
+    const y=base-halfH, x=80+(i-.5)*g.간격;
+    const shoulder=(g.어깨-.5)*2, crown=g.윗둥글기, belly=g.아랫둥글기;
+    // 감길 때 윗선이 내려오고 양쪽 귀퉁이는 닫힌 짧은 선으로 모인다.
+    const lid=clamp((1-open)*3);
+    const k=crown+(.88-crown)*lid+(.90-crown)*blink*(1-lid), b=belly+(.92-belly)*blink;
+    const lean=g.비낌*(.42+.58*pose.시선)*side*(1-blink);
+    const outline=['M',lean,-1,'C',lean+k*(1-lean),-1,1,shoulder-.60,1,shoulder,
+      'C',1,shoulder+.59,b*(1+lean)-lean,1,-lean,1,'C',-lean-b*(1-lean),1,-1,shoulder+.59,-1,shoulder,
+      'C',-1,shoulder-.60,lean-k*(1+lean),-1,lean,-1,'Z'].join(' ');
+    el.setAttribute('transform','translate('+x+' '+y+') skewY('+(-side*pose.기울기*(1-blink))+') scale('+halfW+' '+halfH+')');
+    aperture.setAttribute('d',outline);
+    spark.setAttribute('cx',-.24+.04*gaze);
+    spark.setAttribute('cy',-.35);
+    spark.setAttribute('rx',g.반사점);spark.setAttribute('ry',g.반사점*g.너비/g.높이);
+    spark.setAttribute('opacity',(1-blink)**2);
+    const tip=g.속눈썹/halfW;
+    lash.setAttribute('d',['M',outer*.84,-.59,'Q',outer*(.94+tip*.24),-.60,outer*(.88+tip),-.77].join(' '));
+    lash.setAttribute('opacity',g.속눈썹?1-blink:0);
+  });
+  const p=clamp(pose.입모음), w=mouth.너비*(1-.16*p), h=mouth.두께*(.65+.35*p);
+  const mx=80+side*mouth.쏠림*p, my=mouth.높이-1.8*pose.턱;
+  parts.mouth.setAttribute('transform','translate('+mx+' '+my+') scale('+side+' 1)');
+  let d;
+  if(mouth.모양==='다문 선'){
+    d=['M',-w*.5,h*.16,'Q',-w*.12,-h*(.18+.09*p),w*.5,h*.07].join(' ');
+  }else if(mouth.모양==='둥근 세모'){
+    d=['M',-w*.43,h*.25,'Q',-w*.46,h*.11,-w*.26,-h*.09,'Q',w*.03,-h*.58,w*.20,-h*.46,
+       'Q',w*.35,-h*.39,w*.45,h*.14,'Q',w*.48,h*.36,w*.19,h*.38,'Q',-w*.28,h*.42,-w*.43,h*.25,'Z'].join(' ');
+  }else{
+    d=['M',-w*.43,-h*.30,'Q',-w*.05,-h*.39,w*(.19+.13*p),-h*.13,
+       'Q',w*.46,h*.02,w*.24,h*.13,'Q',w*.01,h*.22,-w*.26,h*.22].join(' ');
+  }
+  parts.mouth.dataset.line=mouth.모양==='둥근 세모'?'off':'on';
+  parts.mouth.setAttribute('d',d);
+}
+function poseAt(eyes,t){
+  return Object.fromEntries(Object.entries(eyes).map(([name,track])=>[name,track(t)[0]]));
+}
+function heldPose(spec,m) {
+  const pose={...spec.시작};
+  for(const key of spec.눈목표)if(key.시각<=m.정지시각)Object.assign(pose,key);
+  return pose;
+}
+function makeHuffMotion(spec,m,dir,old=[0,0]) {
+  const yaw=makeTrack(m.흥목표,'각도',old,m.스프링.회전,dir,m.HUFF_MS);
+  const power=makeTrack(m.흥목표,'발광',[0,0],m.스프링.발광,1,m.HUFF_MS);
+  const springs={열림:'눈꺼풀',눈차:'눈꺼풀',시선:'시선',턱:'턱',기울기:'기울기',감김:'깜빡임',입모음:'입'};
+  const eyes=Object.fromEntries(Object.entries(springs).map(([k,kind])=>[k,makeTrack(spec.눈목표,k,[spec.시작[k],0],m.스프링[kind])]));
+  return {yaw,power,eyes};
+}
+function paintHuffSurface(sheet,parts,spec,pose,dir,energy,angle,m) {
+  const material=m.표면;
+  sheet.style.setProperty('--video',1-ease(energy/material.영상꺼짐));
+  sheet.style.setProperty('--ui',1-ease(energy/material.글자꺼짐));
+  sheet.style.setProperty('--eyes',ease((energy-material.눈켜짐)/(1-material.눈켜짐)));
+  sheet.style.setProperty('--grid',energy*material.점불투명도);
+  sheet.style.setProperty('--edge',(clamp(Math.abs(angle)/m.흥목표[1].각도)*energy*material.가장자리농도*100)+'%');
+  paintEyes(parts,spec,pose,dir);
+}
+(function runDemo() {
+  'use strict';
+  const data = JSON.parse(document.getElementById('proposals-data').textContent);
+  const m = data.시트;
+  const $ = selector => document.querySelector(selector);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce=$('#reduce');
+  reduce.checked=media.matches;
+  const stages = [...document.querySelectorAll('.device')].map(el=>({
+    el, sheet:el.querySelector('.sheet'), mount:el.querySelector('.mount'), head:el.querySelector('.sheet-head'),
+    face:el.querySelector('.face-set'), tap:el.querySelector('.tap'), pulseAt:null, reopen:el.querySelector('.reopen')
+  }));
+  const loop=$('#loop'), slow=$('#slow'), status=$('#status');
+  let selected, phase='idle', started=0, clock=0, lastFrame=performance.now(), rate=1;
+  let yaw=()=>[0,0], power=()=>[0,0], eyes=null, dir=1, nextSide=1;
+  let auto=null, count=0, lastTap=-Infinity, drag=null, recoil=null, song=0;
+  const age=()=>Math.max(0,clock-started);
+  function say(value){if(status.textContent!==value)status.textContent=value;}
+  function phaseTo(name) {
+    phase=name; started=clock;
+    for(const s of stages){
+      s.el.dataset.phase=name;
+      s.sheet.querySelector('.next').disabled=name==='huff'||name==='closing';
+      s.sheet.querySelector('.sheet-body').inert=name==='huff'||name==='closing';
+      s.sheet.classList.toggle('is-refused',name==='shake');
+      s.sheet.classList.toggle('is-huffing',name==='huff');
+    }
+  }
+  function resetFace() {
+    for(const s of stages){
+      s.sheet.style.setProperty('--ui','1');s.sheet.style.setProperty('--video','1');s.sheet.style.setProperty('--eyes','0');
+      s.sheet.style.setProperty('--grid','0');s.sheet.style.setProperty('--edge','0%');
+    }
+  }
+  function placeSheet(t) {
+    const a=yaw(t)[0];
+    for(const s of stages)s.sheet.style.transform=reduce.checked?'none':'perspective(var(--huff-p)) rotateY('+a+'deg)';
+    if(phase!=='huff' && phase!=='closing')return;
+    const energy=clamp(power(t)[0]);
+    const pose=reduce.checked?heldPose(selected,m):eyes?poseAt(eyes,t):selected.시작;
+    for(const s of stages){
+      paintHuffSurface(s.sheet,s.parts,selected,pose,dir,energy,reduce.checked?0:a,m);
+    }
+  }
+  function springFor(name){return m.스프링[name];}
+  function resetMotion() {
+    yaw=()=>[0,0];power=()=>[0,0];eyes=null;
+    phaseTo('idle');resetFace();
+    for(const s of stages){s.sheet.style.transform='';s.sheet.style.opacity='';}
+  }
+  function paintTap(s,progress) {
+    const remaining=(1-clamp(progress))**2;
+    s.tap.style.opacity=.9*remaining;
+    s.tap.style.transform='scale('+(1.5-.9*remaining)+')';
+    if(progress>=1)s.pulseAt=null;
+  }
+  function pulse(s,side,x,y) {
+    if(reduce.checked)return;
+    s.tap.style.left=x===undefined?(side===1?'19%':'81%'):x+'px';
+    s.tap.style.top=y===undefined?'12.5%':y+'px';
+    s.pulseAt=clock;paintTap(s,0);
+  }
+  function refuse(side, stamp, manual) {
+    if(['huff','closed','closing'].includes(phase))return;
+    const old=yaw(age());
+    count=stamp-lastTap<=m.HUFF_GAP?count+1:1;lastTap=stamp;
+    if(count<m.HUFF_AFTER) {
+      phaseTo('shake');
+      yaw=makeTrack(m.도리목표,'각도',old,springFor('도리'),1,m.도리시간);
+      say((count===1?'첫 번째':'두 번째')+' · 도리도리');
+      if(manual && navigator.userActivation?.hasBeenActive)navigator.vibrate?.([14,60,14]);
+      return;
+    }
+    dir=side??-dir;count=0;phaseTo('huff');
+    for(const s of stages){
+      s.sheet.style.setProperty('--huff-dir',dir);
+      s.sheet.style.setProperty('--huff-p',Math.round(s.sheet.offsetWidth*m.원근너비배수)+'px');
+    }
+    ({yaw,power,eyes}=makeHuffMotion(selected,m,dir,old));
+    placeSheet(0);say('세 번째 · '+(dir===1?'오른쪽':'왼쪽')+'으로 돌아섬');
+  }
+  function stopAuto() {
+    if(auto){auto=null; count=0;lastTap=-Infinity;}
+    loop.checked=false;
+  }
+  function replay(play=true) {
+    resetMotion();count=0;lastTap=-Infinity;drag=null;recoil=null;
+    for(const s of stages){
+      paintTap(s,1);s.mount.style.transform='';s.reopen.hidden=true;
+      if(!s.sheet.open)s.sheet.show();s.sheet.inert=false;
+    }
+    auto=play?{start:clock,step:0,side:nextSide}:null;
+    if(play)nextSide=-nextSide;
+    say('바깥 누름 대기');
+  }
+  function closeBoth() {
+    if(phase==='closed'||phase==='closing')return;
+    const t=age(),angle=yaw(t),energy=power(t);
+    if(eyes)eyes=Object.fromEntries(Object.entries(eyes).map(([k,track])=>[k,dt=>track(t+dt)]));
+    stopAuto();phaseTo('closing');
+    yaw=makeTrack([{시각:0,각도:0}],'각도',angle,springFor('회전'));
+    power=makeTrack([{시각:0,발광:0}],'발광',energy,springFor('발광'));
+    for(const s of stages)s.sheet.inert=true;
+  }
+  function selectFace(id) {
+    selected=data.시안.find(f=>f.번호===id);
+    for(const s of stages)s.parts??=mountEyes(s.face.querySelector('svg'),s.el.dataset.mouth==='on');
+    for(const btn of document.querySelectorAll('.choice'))btn.setAttribute('aria-pressed',Number(btn.value)===id);
+    $('#selected').textContent=String(id).padStart(2,'0')+' '+selected.이름;
+    $('#beat1').textContent=selected.박자[0];$('#beat2').textContent=selected.박자[1];$('#principle').textContent=selected.원칙;
+    replay();
+  }
+  for(const btn of document.querySelectorAll('.choice')){
+    const f=data.시안.find(v=>v.번호===Number(btn.value)),p=heldPose(f,m);
+    paintEyes(mountEyes(btn.querySelector('svg')),f,p,1);
+    btn.onclick=()=>selectFace(f.번호);
+  }
+  const view=$('#view'), theme=$('#theme'), pair=$('.pair');
+  function updateView(){
+    pair.dataset.view=view.value;
+    for(const s of stages){
+      s.el.closest('figure').hidden=view.value!=='both'&&view.value!==s.el.dataset.mouth;
+      s.el.dataset.theme=theme.value;
+      s.el.classList.toggle('dark',theme.value==='dark');
+      s.el.classList.toggle('light',theme.value==='light');
+      if(s.sheet.offsetWidth)s.sheet.style.setProperty('--huff-p',Math.round(s.sheet.offsetWidth*m.원근너비배수)+'px');
+    }
+  }
+  view.onchange=theme.onchange=updateView;updateView();
+  const tracks=data.모형곡목;
+  function showSong(i) {
+    song=(i+tracks.length)%tracks.length;
+    for(const s of stages){
+      s.head.querySelector('h2').textContent=(song+1)+'. '+tracks[song];
+      s.el.querySelector('.song-count').textContent=(song+1)+' / '+tracks.length;
+      const names=tracks[song].split(' – ');
+      s.el.querySelector('.track-label').textContent=names.at(-1);s.el.querySelector('.track-artist').textContent=names[0];
+    }
+  }
+  function stretch(amount) {
+    for(const s of stages)s.mount.style.transform=reduce.checked?'none':'scaleY('+(1-amount/s.height)+')';
+  }
+  for(const s of stages){
+    s.sheet.style.transformOrigin=m.회전축;
+    const resize=()=>{s.height=s.sheet.offsetHeight || s.height || 260;
+      if(s.sheet.open)s.sheet.style.setProperty('--huff-p',Math.round(s.sheet.offsetWidth*m.원근너비배수)+'px');};
+    new ResizeObserver(resize).observe(s.sheet);resize();
+    const outside=s.el.querySelector('.outside');
+    function manual(x,y){
+      const bounds=s.sheet.getBoundingClientRect(),box=s.el.getBoundingClientRect(), side=x<bounds.left+bounds.width/2?1:-1;
+      stopAuto();
+      for(const stage of stages){
+        const r=stage.el.getBoundingClientRect();
+        if(r.width)pulse(stage,side,(x-box.left)*r.width/box.width,(y-box.top)*r.height/box.height);
+      }
+      refuse(side,performance.now(),true);
+    }
+    outside.onpointerdown=e=>{if(e.isPrimary&&e.button===0)manual(e.clientX,e.clientY);};
+    outside.onclick=e=>{if(e.detail===0){const r=s.el.getBoundingClientRect();manual(r.left+r.width*.2,r.top+r.height*.12);}};
+    s.el.querySelector('[data-close]').onclick=closeBoth;s.reopen.onclick=()=>replay(false);
+    s.el.querySelector('.next').onclick=()=>showSong(song+1);
+    const list=s.el.querySelector('.egg-list'), bar=s.el.querySelector('.egg-bar');
+    tracks.forEach((name,i)=>{const item=document.createElement('button');item.type='button';
+      item.textContent=(i+1)+'. '+name;item.onclick=()=>{showSong(i);bar.click();};list.append(item);});
+    bar.onclick=()=>{
+      const open=list.hidden;
+      for(const stage of stages){
+        stage.el.querySelector('.egg-list').hidden=!open;
+        stage.el.querySelector('.egg-bar').setAttribute('aria-expanded',String(open));
+      }
+    };
+    s.head.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0||e.target.closest('button')||['huff','closed','closing'].includes(phase))return;
+      stopAuto();const y=recoil?.y??0;recoil=null;
+      drag={id:e.pointerId,start:e.clientY,offset:y,y,v:0,last:performance.now(),h:s.height};
+      s.head.setPointerCapture(e.pointerId);
+    };
+    s.head.onpointermove=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const delta=e.clientY-drag.start, over=Math.abs(delta), now=performance.now();
+      const y=drag.offset+Math.sign(delta)*over*drag.h*.55/(drag.h+.55*over);
+      drag.v=(y-drag.y)*1000/Math.max(1,now-drag.last);drag.last=now;drag.y=y;stretch(y);
+    };
+    const release=(e,cancel)=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const {y,v,last}=drag;drag=null;
+      // ponytail: 멈춘 손은 마지막 이동 뒤의 짧은 쉼으로 가린다 — 입력 간격이 긴 펜은 이동 이력을 사용한다.
+      recoil={y,from:y,v:performance.now()-last<72?v:0,start:clock};
+      if(!cancel&&y>8)refuse(undefined,performance.now(),true);
+    };
+    s.head.onpointerup=e=>release(e,false);s.head.onpointercancel=e=>release(e,true);
+  }
+  function update(now) {
+    if(!document.hidden){
+      clock+=Math.max(0,now-lastFrame)*rate;
+      for(const s of stages)if(s.pulseAt!==null)paintTap(s,(clock-s.pulseAt)/260);
+      const t=age();
+      if(phase==='shake'||phase==='huff'){
+        const limit=phase==='shake'?m.도리시간:m.HUFF_MS;
+        if(t<limit)placeSheet(t);
+        else {if(phase==='huff')say('정면으로 돌아옴');resetMotion();}
+      }
+      if(phase==='closing'){
+        placeSheet(t);
+        for(const s of stages){
+          s.mount.style.transform=reduce.checked?'none':'translateY('+((1-spring(1,0,0,t,1,.32)[0])*s.height)+'px)';
+          s.sheet.style.opacity=1-ease(t/420);
+        }
+        if(t>=420){resetMotion();phaseTo('closed');for(const s of stages){s.sheet.close();s.reopen.hidden=false;}say('창 닫힘');}
+      }
+      if(recoil && phase!=='closing'){
+        recoil.y=spring(recoil.from,recoil.v,0,clock-recoil.start,1,.26)[0];stretch(recoil.y);
+        if(clock-recoil.start>530){recoil=null;for(const s of stages)s.mount.style.transform='';}
+      }
+      if(auto){
+        const since=clock-auto.start;
+        if(auto.step<m.자동누름.length && since>=m.자동누름[auto.step]){
+          for(const s of stages)pulse(s,auto.side);
+          refuse(auto.side,m.자동누름[auto.step],false);auto.step++;
+        }
+        if(auto.step===m.자동누름.length && phase==='idle' && since>=m.자동누름.at(-1)+m.HUFF_MS+m.반복쉼){
+          if(loop.checked)replay();else auto=null;
+        }
+      }
+    }
+    lastFrame=now;requestAnimationFrame(update);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.repeat){stopAuto();refuse(undefined,performance.now(),true);}
+  });
+  $('#replay').onclick=()=>replay();loop.onchange=()=>{if(loop.checked)replay();else stopAuto();};
+  slow.onchange=()=>{rate=slow.checked ? .25 : 1;};
+  reduce.onchange=()=>{
+    if(reduce.checked){
+      stopAuto();
+      for(const s of stages){paintTap(s,1);s.mount.style.transform='';}
+    }
+    if(phase!=='closed')placeSheet(age());
+  };
+  media.addEventListener('change',()=>{reduce.checked=media.matches;reduce.onchange();});
+  document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();});
+  loop.checked=!reduce.checked;
+  showSong(0);selectFace(data.추천.번호);if(reduce.checked)stopAuto();requestAnimationFrame(update);
+})();</script></body></html>
