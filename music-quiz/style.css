@@ -395,7 +395,7 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
   --glass: rgb(255 255 255 / .76); --rim-color: 255 255 255;
   background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; overflow: visible;
 }
-:root[data-theme="dark"] #eggSheet { --glass: rgb(25 29 39 / .74); --rim-color: 220 230 250; }
+:root[data-theme="dark"] #eggSheet { --glass: rgb(40 39 55 / .85); --rim-color: 143 143 169; }
 /* 뒤를 한 번만 흐리고(창 안팎이 같은 흐림을 나눠 씀) 유리 면이 그 위에 얹힌다 — 창마다 따로 흐리면 돌아가는 동안 무거웠다 */
 #eggSheet::backdrop { -webkit-backdrop-filter: blur(7px) saturate(120%); backdrop-filter: blur(7px) saturate(120%); }
 .glass-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: rgb(var(--rim-color)); stroke-width: 1.6; }
@@ -407,19 +407,22 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
 #eggSheet .egg-video { opacity: var(--video, 1); }
 #eggSheet h2, #eggNext, #eggSheet .egg-bar, #eggSheet .egg-list ol { opacity: var(--ui, 1); }
 #eggSheet [data-close] { opacity: calc(.44 + .56 * var(--ui, 1)); }
+/* 버튼 기본 전환이 스프링을 뒤늦게 따라가지 않게 농도는 동작 시계에 맡긴다. */
+#eggSheet :is(#eggNext, [data-close]) { transition-property: transform, background-color, color; }
 .huff { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; }
 .face-set { width: 100%; display: grid; justify-items: center; opacity: var(--eyes, 0); }
 .face-set svg { display: block; width: min(90%, 322px); height: auto; overflow: visible; }
 .face-set svg { --face-ink: var(--day-ink); --cheek-tone: #d58d8c; }
-:root[data-theme="dark"] .face-set svg { --face-ink: var(--night-ink); --cheek-tone: #e9a7ad; }
+:root[data-theme="dark"] .face-set svg { --face-ink: var(--night-ink); --cheek-tone: #ff809d; }
 .features, .lash, .mouth { fill: var(--face-ink); }
 .mouth[data-line="on"] { fill: none; stroke: var(--face-ink); stroke-width: 1.8; stroke-linecap: round; }
 .cheeks { fill: #d88688; }
-:root[data-theme="dark"] .cheeks { fill: #efaaa9; }
+:root[data-theme="dark"] .cheeks { fill: var(--cheek-tone); }
 .cheek-plane { fill: var(--cheek-light); }
 .face-set stop { stop-color: var(--cheek-tone); }
 .face-set .cheek-lit { stop-color: color-mix(in srgb, var(--cheek-tone) 65%, white); }
 .spark { fill: color-mix(in srgb, #fff 78%, var(--face-ink)); }
+:root[data-theme="dark"] .spark { fill: #fff7ef; }
 
 /* 이스터에그 — 영상을 실제 보이는 높이(--app-h, app.js trackViewport)에 맞춰 화면에 들어가는 가장 큰 16:9 로 둔다 */
 #eggSheet { max-width: min(100%, 960px); max-height: var(--app-h, 100dvh); }
@@ -574,6 +577,7 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
   #eggSheet { background: transparent; border: 0; }
   #eggSheet .glass-rim { color: var(--ink); }
   #eggSheet .glass-rim path { fill: var(--surface); }
+  :root[data-theme="dark"] .face-set svg { --face-ink: #d0bfd8; }
   .answer-bar, .result { box-shadow: 0 0 0 1px var(--ink) inset; }
 }
 

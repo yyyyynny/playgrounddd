@@ -10,9 +10,20 @@ test('첫째 · 둘째 도리도리는 창과 얼굴 궤적이 똑같다(두 종
     Object.fromEntries(Object.entries(one.eyes).map(([k, track]) => [k, track(end)])), true);
   for (let t = 0; t <= end; t += 16) {
     assert.deepEqual(one.yaw(t), two.yaw(t));
+    assert.deepEqual(one.power(t), two.power(t));
     for (const k of Object.keys(one.eyes)) assert.deepEqual(one.eyes[k](t), two.eyes[k](t), k);
   }
-  assert.ok(one.power(M.HUFF_GAP)[0] > 0.999, '연달아 누르는 동안 얼굴이 먼저 꺼졌다');
+  assert.ok(one.power(500)[0] > .999 && one.power(720)[0] < M.표면.눈켜짐);
+  assert.ok(one.power(end).every(v => v === 0));
+  assert.ok(end < M.HUFF_GAP);
+});
+
+test('흥은 정면에서 옆눈과 삐죽한 입을 남기고 꺼진다', () => {
+  const { yaw, power, eyes } = makeHuffMotion(SPEC, M, 1);
+  const t = 1200;
+  assert.ok(Math.abs(yaw(t)[0]) < 1 && power(t)[0] > .9);
+  assert.ok(eyes.시선(t)[0] > .1 && eyes.시선(t)[0] < .4 && eyes.입모음(t)[0] > .7);
+  assert.ok([...yaw(M.HUFF_MS), ...power(M.HUFF_MS)].every(v => v === 0));
 });
 
 test('목표가 바뀌는 순간에도 위치 · 속도가 끊기지 않는다', () => {
