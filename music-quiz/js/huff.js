@@ -308,6 +308,8 @@ export function initHuff(dlg) {
   function phaseTo(name) {
     phase = name; started = performance.now();
     dlg.dataset.huff = name;
+    // 잠그기 전 스크롤 막대 자리만 그대로 남긴다. 막대가 없던 창에 자리를 만들면 끝날 때 영상이 15px 커지며 튀었다
+    if (name !== 'idle' && !body.inert) body.style.scrollbarGutter = body.offsetWidth > body.clientWidth ? 'stable' : '';
     body.inert = name !== 'idle'; // 흔들리는 동안 목록 · 영상은 못 건드린다(스크롤 막대도 숨겨 부푼 옆선 틈으로 비치지 않게 — style.css)
   }
   function paint(t) {

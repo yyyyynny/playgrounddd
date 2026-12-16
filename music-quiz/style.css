@@ -403,7 +403,7 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
 .turning-panel { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; transform-origin: 50% 100%; }
 #eggSheet:is([data-huff="shake"], [data-huff="huff"]) .turning-panel { will-change: transform; }
 /* 잠긴 본문의 스크롤 막대가 부푼 옆선 틈으로 회색 띠처럼 비쳤다(11차 검수) */
-#eggSheet .sheet-body[inert] { overflow: hidden; scrollbar-gutter: stable; }
+#eggSheet .sheet-body[inert] { overflow: hidden; } /* 막대 자리는 js/huff.js 가 잠그기 전 상태대로 둔다 */
 #eggSheet .egg-video { opacity: var(--video, 1); }
 #eggSheet h2, #eggNext, #eggSheet .egg-bar, #eggSheet .egg-list ol { opacity: var(--ui, 1); }
 #eggSheet [data-close] { opacity: calc(.44 + .56 * var(--ui, 1)); }
