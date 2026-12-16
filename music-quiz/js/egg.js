@@ -13,7 +13,7 @@ const TAP_GAP = 600;     // 연달아로 치는 간격(ms)
 // 두 번째부터 삐지면 고개가 너무 자주 휙휙 돌아가 정신없다. 간격이 HUFF_GAP 보다 벌어지면 처음부터 다시 센다
 export const HUFF_AFTER = 3;
 export const HUFF_GAP = 1500; // ms
-export const HUFF_MS = 1400;  // 삐져 있는 시간(ms) — 그동안의 거절은 못 들은 척한다. style.css 의 huff 애니메이션 길이와 같게
+export const HUFF_MS = 1400;  // 삐져 있는 시간(ms) — 그동안의 거절은 못 들은 척한다. js/huff.js 가 이 시간 동안 돌아선 채 버틴다
 export const refusalStreak = (count, gapMs) => (gapMs <= HUFF_GAP ? count + 1 : 1);
 
 // 시트는 data-locked 라 닫기 버튼으로만 닫힌다(제목을 더 눌러도 바깥 클릭으로 닫히지 않게).

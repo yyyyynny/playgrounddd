@@ -3,7 +3,8 @@ import { SONGS, GROUPS, GAIN_ON, composerGroups, voiceGroups, similarGroups, app
 import { isCorrect, charDiff } from './grade.js';
 import * as player from './player.js';
 import { createWave, formatTime } from './wave.js';
-import { initEgg, refusalStreak, HUFF_AFTER, HUFF_MS } from './egg.js';
+import { initEgg } from './egg.js';
+import { initHuff } from './huff.js';
 import { APP_VERSION, CHANGELOG, changesSince, versionIn } from './version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -430,12 +431,7 @@ function openSheet(dlg) {
 }
 function closeSheet(dlg) {
   if (!dlg.open || dlg.classList.contains('is-closing')) return;
-  if (dlg.classList.contains('is-huffing')) {
-    // 삐져 돌아선 채로 닫으면 그 자세에서 이어서 내려가게 — 애니메이션만 떼면 전환 없이 순간이동해 사라졌다
-    dlg.style.transform = getComputedStyle(dlg).transform;
-    dlg.classList.remove('is-huffing');
-    void dlg.offsetWidth;
-  }
+  huffs.get(dlg)?.close(); // 흔들리거나 삐진 중이면 그 자세에서 정면으로 돌아오며 내려간다
   dlg.style.transition = '';
   dlg.style.transform = '';
   dlg.classList.add('is-closing');
@@ -456,31 +452,19 @@ const project = (v) => (v / 1000) * 0.998 / (1 - 0.998);
 
 // 잠긴 시트(data-locked)는 닫기 버튼으로만 닫힌다 — 바깥 클릭 · Esc · 끌어내리기는 진동과 함께 흔들리고 제자리에 남는다
 const isLocked = (dlg) => 'locked' in dlg.dataset;
-// 연달아 거절하면(egg.js HUFF_AFTER) 삐진 얼굴(.huff)을 그리며 고개를 휙 돌린다. x 는 누른 곳의 가로 좌표(끌기는 없음)
-let refusals = 0, lastRefusal = -Infinity, huffDir = 1;
+// 「흥」이 붙은 시트(이스터에그)는 js/huff.js 가 도리도리 · 흥을 맡는다. x 는 누른 곳의 가로 좌표(끌기 · Esc 는 없음)
+const huffs = new Map();
 function refuse(dlg, x) {
-  if (dlg.classList.contains('is-huffing')) return; // 삐져 있는 동안에는 못 들은 척
-  const now = performance.now();
-  refusals = refusalStreak(refusals, now - lastRefusal);
-  lastRefusal = now;
-  if (refusals >= HUFF_AFTER && dlg.querySelector('.huff')) { refusals = 0; huff(dlg, x); return; }
+  const huff = huffs.get(dlg);
+  if (huff) {
+    const r = dlg.getBoundingClientRect();
+    huff.refuse(x === undefined ? undefined : x < r.left + r.width / 2 ? 1 : -1); // 왼쪽을 눌렀으면 오른쪽으로 돌아선다
+    return;
+  }
   try { navigator.vibrate?.([14, 60, 14]); } catch { /* 진동 미지원 */ }
   dlg.classList.remove('is-refused');
   void dlg.offsetWidth; // 연달아 눌러도 다시 흔들리게
   dlg.classList.add('is-refused');
-}
-function huff(dlg, x) {
-  // 누른 쪽에서 고개를 돌린다(왼쪽 바깥을 눌렀으면 오른쪽으로). 쪽이 없는 끌기는 지난번과 반대쪽으로
-  const r = dlg.getBoundingClientRect();
-  huffDir = x === undefined ? -huffDir : (x < r.left + r.width / 2 ? 1 : -1);
-  dlg.style.setProperty('--huff-dir', huffDir);
-  // 원근 거리를 창 너비에 비례시켜, 좁은 휴대폰 창과 넓은 데스크톱 창이 같은 정도로 돌아서 보이게
-  dlg.style.setProperty('--huff-p', `${Math.round(r.width * 2)}px`);
-  try { navigator.vibrate?.([0, 330, 40]); } catch { /* 진동 미지원 */ } // 돌아서며 「쿵」 내려앉는 순간(style.css huff 25%)에 한 번
-  dlg.classList.remove('is-refused');
-  dlg.classList.add('is-huffing');
-  // 애니메이션 끝 이벤트 대신 시간으로 푼다 — 동작 줄이기에서는 움직임 없이 얼굴만 이만큼 보여 준다
-  setTimeout(() => dlg.classList.remove('is-huffing'), HUFF_MS);
 }
 const dismiss = (dlg, x) => (isLocked(dlg) ? refuse(dlg, x) : closeSheet(dlg));
 
@@ -864,6 +848,7 @@ updateFocusLabel();
 player.subscribe(render);
 player.init('yt');
 initEgg({ sheet: $('eggSheet'), trigger: document.querySelector('.brand'), open: openSheet, onOpen: () => player.pause() });
+huffs.set($('eggSheet'), initHuff($('eggSheet')));
 newRound();
 {
   const news = changesSince(store.get(KEY_SEEN, null));
