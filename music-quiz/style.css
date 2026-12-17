@@ -410,7 +410,8 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
 #eggSheet :is(#eggNext, [data-close]) { transition-property: transform, background-color, color; }
 .huff { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; }
 .face-set { width: 100%; display: grid; justify-items: center; opacity: var(--eyes, 0); }
-.face-set svg { display: block; width: min(90%, 322px); height: auto; overflow: visible; }
+/* 390폭의 얼굴 322를 기준으로 함께 키운다. 낮은 가로 화면에서도 세로 100인 얼굴이 창 높이를 넘지 않게 한다. */
+.face-set svg { display: block; width: min(90%, max(322px, 100% * 322 / 390), 160dvh); height: auto; overflow: visible; }
 .face-set svg { --face-ink: var(--day-ink); --cheek-tone: #d58d8c; }
 :root[data-theme="dark"] .face-set svg { --face-ink: var(--night-ink); --cheek-tone: #ff809d; }
 .features, .lash, .mouth { fill: var(--face-ink); }

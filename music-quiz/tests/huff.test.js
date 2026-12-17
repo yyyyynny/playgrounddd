@@ -1,7 +1,18 @@
 // 「흥」 동작 — 스프링 궤적이 이어지는지, 첫째 · 둘째 거절이 늘 같은 반응인지(코덱스 11차 시안의 재제작 검사를 옮김)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeHuffMotion, makeTrack, M, SPEC } from '../js/huff.js';
+import { makeHuffMotion, makeTrack, M, SPEC, setOutline } from '../js/huff.js';
+
+test('옆선은 얼굴에 비례해 부풀고 쉬는 유리의 여백은 그대로다', () => {
+  for (const width of [390, 960]) {
+    const stage = { width, height: 650, faceWidth: 322 * width / 390, room: 160,
+      edgeRoom: M.시각재질.옆선폭, depth: M.원근너비배수, panel: { style: {} }, rim: { setAttribute() {} } };
+    setOutline(stage, 1);
+    assert.ok(Math.abs(stage.lastBulge / width - 10.5 / 390) < 1e-10);
+    setOutline(stage, 0);
+    assert.ok(stage.outline.startsWith('M 10.5 '));
+  }
+});
 
 test('첫째 · 둘째 도리도리는 창과 얼굴 궤적이 똑같다(두 종류처럼 보이던 문제)', () => {
   const one = makeHuffMotion(SPEC, M, 1, [0, 0], [0, 0], {}, true);

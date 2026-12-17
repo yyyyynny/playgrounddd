@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { APP_VERSION } from '../../js/version.js';
-import { M } from '../../js/huff.js';
+import { M, SPEC, makeHuffMotion } from '../../js/huff.js';
 
 const [, , port, output, ...options] = process.argv;
 const url = 'http://127.0.0.1:' + port + '/music-quiz/';
@@ -366,6 +366,68 @@ function pixels(a, b) {
   return [count, strong, max];
 }
 
+async function inspectBulge() {
+  const { eyes, power } = makeHuffMotion(SPEC, M, 1);
+  let peak = 0, pressure = 0;
+  for (let t = 0; t <= M.HUFF_MS; t++) {
+    const value = eyes.볼압력(t)[0] * power(t)[0];
+    if (value > pressure) { peak = t; pressure = value; }
+  }
+  // 직선 끝과 볼 정점의 가로 거리. 회전한 유리와 회전 전 내용의 경로를 각각 읽는다.
+  function edges(path) {
+    const points = path.match(/[MLC][^MLCZ]+/g).map(s => [s[0], ...s.slice(1).trim().split(/\s+/).slice(-2).map(Number)]);
+    const lines = points.filter(([cmd]) => cmd === 'L').map(([, x]) => x);
+    const [, left, y] = points.reduce((a, b) => a[1] < b[1] ? a : b);
+    const right = Math.max(...points.map(([, x]) => x));
+    return { left, right, y, widths: [Math.min(...lines) - left, right - Math.max(...lines)] };
+  }
+  for (const viewport of [phone, wide]) for (const dark of [false, true]) {
+    const label = viewport.width + (dark ? '-다크' : '-라이트');
+    const old = await open(viewport, dark, '35a5e46'), page = await open(viewport, dark);
+    for (const p of [old, page]) {
+      for (const t of [0, 1100, 2200]) await tap(p, t);
+      await at(p, 2200 + peak);
+    }
+    const box = await page.locator('#eggSheet').boundingBox();
+    const current = await frame(page), rim = edges(current.외곽), panel = edges(current.안쪽);
+    const [left, right] = panel.widths, [before] = edges((await frame(old)).안쪽).widths;
+    // 세로축으로 도는 판의 실제 행렬에서 가로 배율과 원근 항을 읽어 유리 양끝과 맞춘다.
+    const [m11, , , m14] = current.회전.match(/^matrix3d\((.+)\)$/)[1].split(',').map(Number);
+    for (const side of ['left', 'right']) {
+      const x = panel[side] - box.width / 2;
+      assert.ok(Math.abs(box.width / 2 + x * m11 / (1 + x * m14) - rim[side]) < .002);
+    }
+    const stroke = await page.locator('.glass-rim path').evaluate(el => parseFloat(getComputedStyle(el).strokeWidth));
+    assert.ok(Math.abs(left - right) < .002 && Math.abs(left - 10.5 * pressure * box.width / 390) < .002);
+    assert.ok(box.x + rim.left >= stroke / 2 - .001 && box.x + rim.right <= viewport.width - stroke / 2 + .001);
+    const shot = await page.screenshot({ path: file('최고-' + label + '.png') });
+    if (viewport === wide) {
+      // 대화창 바깥에서 유리를 숨겼을 때 실제로 색이 달라져야 한다.
+      const x = box.x + rim.left + 3;
+      assert.ok(x < box.x);
+      const glass = page.locator('.glass-rim');
+      await glass.evaluate(el => el.style.visibility = 'hidden');
+      const bare = await page.screenshot();
+      await glass.evaluate(el => el.style.visibility = '');
+      const pixel = pic => {
+        const { width, data } = PNG.sync.read(pic), scale = width / viewport.width;
+        const i = 4 * (Math.floor((box.y + rim.y) * scale) * width + Math.floor(x * scale));
+        return data.subarray(i, i + 3);
+      };
+      assert.notDeepEqual(pixel(shot), pixel(bare));
+    }
+    for (const p of [old, page]) await at(p, 2200 + M.HUFF_MS);
+    assert.deepEqual(await frame(page), await frame(old));
+    const clip = { ...box, y: Math.floor(box.y), height: Math.ceil(box.height) };
+    const [diff] = pixels(await old.screenshot({ clip }), await page.screenshot({ clip }));
+    assert.equal(diff, 0);
+    console.log(label, peak, '밀리초', '상자', box.width, '한쪽 폭', before.toFixed(3), '→', left.toFixed(3),
+      '비율', (100 * left / box.width).toFixed(3) + '%', '투영 후 양쪽 폭', rim.widths.map(x => x.toFixed(3)), '복귀 차이', diff);
+    await old.close();
+    await page.close();
+  }
+}
+
 async function inspectReturn(viewport, dark, expanded, before) {
   const page = await open(viewport, dark, before);
   // 외부 재생기가 없어도 실제 목록 제목의 글자 가장자리까지 확인한다.
@@ -515,7 +577,9 @@ async function compareReturns() {
 }
 
 try {
-  if (options.includes('--복귀')) {
+  if (options.includes('--옆선')) {
+    await inspectBulge();
+  } else if (options.includes('--복귀')) {
     await resize('fe24bfa');
     await resize(false);
     await compareReturns();

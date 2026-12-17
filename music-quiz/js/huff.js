@@ -244,13 +244,23 @@ function setOutline(stage,pressure,angle=stage.angle||0) {
   const w=stage.width,h=stage.height;
   if(!w||!h)return;
   stage.angle=angle;
-  const pad=Math.min(stage.edgeRoom,w*.035),left=pad,right=w-pad,r=Math.min(stage.topRadius??26,26,w*.09);
-  const eye=stage.parts?.spec?.눈,scale=(stage.faceWidth||w*.9)/160;
+  const pad=Math.min(stage.edgeRoom,w*.035),r=Math.min(stage.topRadius??26,26,w*.09);
+  // 정면의 직선도 분할점이 달라지면 가장자리 계조가 달라진다. 압력이 없을 때는 이전 분할점을 유지한다.
+  const faceWidth=pressure?stage.faceWidth:Math.min(322,Math.round(w*.9));
+  const eye=stage.parts?.spec?.눈,scale=faceWidth/160;
   const middle=h/2+(eye?eye.중심높이+eye.높이*.37-50:12.8)*scale;
-  const span=Math.min(h*.30,Math.max(h*.20,scale*40.5)),bulge=pad*pressure;
-  if(stage.lastAngle===angle&&stage.lastBulge===bulge&&stage.lastMid===middle&&stage.lastWidth===w&&stage.lastHeight===h&&stage.lastSpan===span&&stage.lastRb===stage.bottomRadius)return;
-  Object.assign(stage,{lastAngle:angle,lastBulge:bulge,lastMid:middle,lastWidth:w,lastHeight:h,lastSpan:span,lastRb:stage.bottomRadius});
+  // 390폭에서 얼굴 너비 322에 옆선 10.5였다. 쉬는 유리의 여백과 부푸는 폭은 별개다.
+  const span=Math.min(h*.30,Math.max(h*.20,scale*40.5)),bulge=stage.edgeRoom*(faceWidth/322)*pressure;
+  if(stage.lastAngle===angle&&stage.lastBulge===bulge&&stage.lastMid===middle&&stage.lastWidth===w&&stage.lastHeight===h&&stage.lastSpan===span&&stage.lastRb===stage.bottomRadius&&stage.lastRoom===stage.room)return;
+  Object.assign(stage,{lastAngle:angle,lastBulge:bulge,lastMid:middle,lastWidth:w,lastHeight:h,lastSpan:span,lastRb:stage.bottomRadius,lastRoom:stage.room});
   const p=Math.round(w*stage.depth),radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
+  // 화면 끝을 역투영해 테두리까지 들어오는 거리만큼만 해당 옆선을 안으로 옮긴다.
+  const room=w/2+stage.room;
+  function inset(side) {
+    const divisor=cos-side*room*sin/p;
+    return divisor>0 && pressure ? Math.max(pad,w/2+bulge-room/divisor) : pad;
+  }
+  const left=inset(-1),right=w-inset(1);
   // 볼 높이에서 최대가 되고 직선과 만나는 양끝에서 기울기와 굽음이 함께 0이 된다.
   function trace(projected){
     const parts=[];
@@ -301,12 +311,16 @@ export function initHuff(dlg) {
   function measure() {
     if (!dlg.offsetWidth) return;
     const css = getComputedStyle(dlg);
-    Object.assign(stage, { width: dlg.offsetWidth, height: dlg.offsetHeight, faceWidth: face.clientWidth, topRadius: parseFloat(css.borderTopLeftRadius) || 0, bottomRadius: parseFloat(css.borderBottomLeftRadius) || 0 });
+    const box = dlg.getBoundingClientRect();
+    const room = Math.min(box.left, innerWidth - box.right) - parseFloat(getComputedStyle(stage.rim).strokeWidth) / 2;
+    Object.assign(stage, { width: dlg.offsetWidth, height: dlg.offsetHeight, faceWidth: face.getBoundingClientRect().width, room, topRadius: parseFloat(css.borderTopLeftRadius) || 0, bottomRadius: parseFloat(css.borderBottomLeftRadius) || 0 });
     stage.parts.perspectiveSlope = stage.height / (2 * stage.width * M.원근너비배수);
     dlg.style.setProperty('--huff-p', `${Math.round(stage.width * M.원근너비배수)}px`); // 좁은 휴대폰 · 넓은 화면이 같은 정도로 돌아서 보이게
     setOutline(stage, stage.pressure, stage.angle || 0);
   }
-  new ResizeObserver(measure).observe(dlg);
+  const observer = new ResizeObserver(measure);
+  observer.observe(dlg);
+  observer.observe(document.documentElement); // 창이 최대 너비에 닿은 뒤에도 양옆 공간은 바뀐다.
 
   function phaseTo(name) {
     phase = name; started = performance.now();
@@ -401,4 +415,4 @@ export function initHuff(dlg) {
   dlg.addEventListener('close', reset);
   return { refuse, close };
 }
-export { makeHuffMotion, makeTrack }; // 테스트용
+export { makeHuffMotion, makeTrack, setOutline }; // 테스트용
