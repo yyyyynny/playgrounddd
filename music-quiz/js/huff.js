@@ -75,6 +75,9 @@ export const SPEC = {
 };
 // 표정 세부(시안의 비교 스위치) — 추천 조합. 1 켬 · 0 끔(한쪽 물결 입선 · 눈의 탄력은 떨림처럼 보여 끔)
 const FX = { 빵빵: 1, 옆선: 1, 거절입: 1, 등장: 1, 버팀: 1, 볼: 1, 복귀: 1, 입선: 0, 탄력: 0, 반사: 1 };
+// ponytail: 초당 30장 기준으로 한 장 먼저 정착 — 더 느린 화면까지 보장하려면 실제 표시 간격을 반영한다.
+const REST_MS = 1000 / 30;
+const CLOSE_MS = 420;
 
 function spring(x, velocity, goal, dt, damping, response) {
   const w = 2 * Math.PI / response, a = x - goal, s = dt / 1000;
@@ -208,8 +211,8 @@ function heldPose(spec,m) {
 function makeHuffMotion(spec,m,dir,old=[0,0],energy=[0,0],from={},shake=false) {
   const end=shake?m.도리시간:m.HUFF_MS;
   const goals=shake?m.도리목표:m.흥목표;
-  const yaw=makeTrack(goals,'각도',old,shake?m.스프링.도리:m.스프링.회전,dir,end);
-  const power=makeTrack(goals,'발광',energy,m.스프링.발광,1,end);
+  const yaw=makeTrack(goals,'각도',old,shake?m.스프링.도리:m.스프링.회전,dir,end-REST_MS);
+  const power=makeTrack(goals,'발광',energy,m.스프링.발광,1,end-REST_MS);
   const keys=(shake?[{시각:0,...spec.시작},...m.도리표정,...m.얼굴길]:[{시각:0,얼굴축:0},...spec.눈목표,...(spec.보조목표??[])]).sort((a,b)=>a.시각-b.시각);
   const channels={열림:'눈꺼풀',눈차:'눈꺼풀',시선:'시선',턱:'턱',기울기:'기울기',감김:'깜빡임',입모음:'입',입위치:'입',볼압력:'볼',잔힘:'잔힘',탄성:'눈꺼풀',풀림:'입',얼굴축:'턱'};
   const eyes={};
@@ -290,7 +293,7 @@ export function initHuff(dlg) {
   const panel = dlg.querySelector('.turning-panel'), body = dlg.querySelector('.sheet-body'), face = dlg.querySelector('.face-set svg');
   const stage = { panel, rim: dlg.querySelector('.glass-rim path'), depth: M.원근너비배수, edgeRoom: M.시각재질.옆선폭, parts: mountEyes(face, true), pressure: 0 };
   let phase = 'idle', started = 0, frame = 0, dir = 1, shaking = false, count = 0, lastTap = -Infinity;
-  let yaw = () => [0, 0], power = () => [0, 0], eyes = null;
+  let yaw = () => [0, 0], power = () => [0, 0], eyes = null, closingLight = null;
   const pending = [];
   const age = () => performance.now() - started;
   const freeze = (tracks, t) => Object.fromEntries(Object.entries(tracks).map(([k, track]) => [k, track(t)]));
@@ -308,14 +311,15 @@ export function initHuff(dlg) {
   function phaseTo(name) {
     phase = name; started = performance.now();
     dlg.dataset.huff = name;
-    // 잠그기 전 스크롤 막대 자리만 그대로 남긴다. 막대가 없던 창에 자리를 만들면 끝날 때 영상이 15px 커지며 튀었다
-    if (name !== 'idle' && !body.inert) body.style.scrollbarGutter = body.offsetWidth > body.clientWidth ? 'stable' : '';
-    body.inert = name !== 'idle'; // 흔들리는 동안 목록 · 영상은 못 건드린다(스크롤 막대도 숨겨 부푼 옆선 틈으로 비치지 않게 — style.css)
+    body.inert = name !== 'idle';
   }
   function paint(t) {
     const still = reduce.matches, a = still ? 0 : yaw(t)[0];
-    panel.style.transform = still ? '' : `perspective(var(--huff-p)) rotateY(${a}deg)`;
     const energy = clamp(power(t)[0]) * (shaking ? FX.등장 : 1);
+    // 유리는 끝까지 돈다. 글자와 영상은 보이기 전에 평면으로 돌아와야 글꼴과 모서리가 다시 맞춰지지 않는다.
+    const light = closingLight ? closingLight(t) : energy;
+    const angle = a * ease((light - M.표면.글자꺼짐) / (1 - M.표면.글자꺼짐));
+    panel.style.transform = angle ? `perspective(var(--huff-p)) rotateY(${angle}deg)` : '';
     const pose = still
       ? (shaking ? { ...SPEC.시작, ...M.도리표정[1], 다물기: 1 } : heldPose(SPEC, M))
       : eyes ? poseAt(eyes, t) : { ...SPEC.시작 };
@@ -326,7 +330,7 @@ export function initHuff(dlg) {
   }
   function reset() {
     cancelAnimationFrame(frame); frame = 0;
-    yaw = () => [0, 0]; power = () => [0, 0]; eyes = null; pending.length = 0; shaking = false;
+    yaw = () => [0, 0]; power = () => [0, 0]; eyes = closingLight = null; pending.length = 0; shaking = false;
     phaseTo('idle');
     panel.style.transform = '';
     for (const k of ['--ui', '--video', '--eyes', '--rim-left', '--rim-right']) dlg.style.removeProperty(k);
@@ -339,7 +343,7 @@ export function initHuff(dlg) {
       const limit = phase === 'shake' ? M.도리시간 : M.HUFF_MS;
       if (phase === 'shake' && pending.length && t >= M.도리시간) { begin(pending.shift(), true); return; }
       if (t >= limit) { reset(); return; }
-    } else if (phase === 'closing' && t >= 420) { reset(); return; }
+    } else if (phase === 'closing' && t >= CLOSE_MS) { reset(); return; }
     if (phase === 'idle') return;
     paint(t);
     frame = requestAnimationFrame(tick);
@@ -384,12 +388,14 @@ export function initHuff(dlg) {
   // 흔들리거나 삐진 중에 닫으면 그 자세에서 정면으로 돌아오며 얼굴이 꺼진다(창은 app.js 가 내려보낸다)
   function close() {
     if (phase === 'idle' || phase === 'closing') return;
-    const t = age(), angle = yaw(t), energy = power(t);
+    const t = age(), angle = yaw(t), energy = power(t), light = power;
+    // 중간 닫기의 빠른 소등이 회전 중인 손잡이와 닫기 버튼을 먼저 정면으로 끌어오지 않게 한다.
+    closingLight = dt => light(t + dt)[0];
     if (eyes) { const from = eyes; eyes = Object.fromEntries(Object.entries(from).map(([k, track]) => [k, (dt) => track(t + dt)])); }
     pending.length = 0;
     phaseTo('closing');
-    yaw = makeTrack([{ 시각: 0, 각도: 0 }], '각도', angle, M.스프링.회전);
-    power = makeTrack([{ 시각: 0, 발광: 0 }], '발광', energy, M.스프링.발광);
+    yaw = makeTrack([{ 시각: 0, 각도: 0 }], '각도', angle, M.스프링.회전, 1, CLOSE_MS - REST_MS);
+    power = makeTrack([{ 시각: 0, 발광: 0 }], '발광', energy, M.스프링.발광, 1, CLOSE_MS - REST_MS);
     wake();
   }
   dlg.addEventListener('close', reset);

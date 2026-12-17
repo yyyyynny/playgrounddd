@@ -26,6 +26,14 @@ test('흥은 정면에서 옆눈과 삐죽한 입을 남기고 꺼진다', () =>
   assert.ok([...yaw(M.HUFF_MS), ...power(M.HUFF_MS)].every(v => v === 0));
 });
 
+test('도리도리와 흥은 잠금 해제 한 장 전에 정면과 곡 화면에 도달한다', () => {
+  for (const shake of [true, false]) {
+    const { yaw, power } = makeHuffMotion(SPEC, M, 1, [0, 0], [0, 0], {}, shake);
+    const t = (shake ? M.도리시간 : M.HUFF_MS) - 1000 / 30;
+    assert.ok([...yaw(t), ...power(t)].every(v => v === 0));
+  }
+});
+
 test('목표가 바뀌는 순간에도 위치 · 속도가 끊기지 않는다', () => {
   const cut = M.흥목표[2].시각;
   const follow = makeTrack(M.흥목표, '각도', [0, 0], M.스프링.회전);

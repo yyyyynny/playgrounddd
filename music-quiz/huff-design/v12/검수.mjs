@@ -22,13 +22,15 @@ await mkdir(output, { recursive: true });
 
 async function open(viewport, dark, before = false, dpr = 2.5) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: dpr, locale: 'ko-KR' });
+  if (options.includes('--복귀')) await page.clock.install();
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', route => {
     const request = route.request().url();
     if (!request.startsWith(url)) return route.abort();
     const name = request.slice(url.length);
     if (before && ['style.css', 'js/huff.js', 'js/egg.js'].includes(name)) {
-      const body = execFileSync('git', ['show', '428c87b:music-quiz/' + name]);
+      const ref = before === true ? '428c87b' : before;
+      const body = execFileSync('git', ['show', ref + ':music-quiz/' + name]);
       return route.fulfill({ body, contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript' });
     }
     return route.continue();
@@ -43,7 +45,7 @@ async function open(viewport, dark, before = false, dpr = 2.5) {
   await page.waitForSelector('#eggSheet[open]');
   await page.evaluate(async () => {
     await new Promise(requestAnimationFrame);
-    await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
+    await Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
     // 브라우저가 그리는 실제 장면을 지정한 시각에 읽는다. 동작과 입력 처리는 앱이 맡는다.
     performance.now = () => window.시각;
     window.시각 = 0;
@@ -97,7 +99,7 @@ async function colors(page, shot) {
   return { 눈, 반사점, 볼, 유리, 윗선: edge, 눈대비: ratio(눈, 유리), 빛대비: ratio(눈, 반사점), 윗선대비: ratio(edge, 유리) };
 }
 async function record(viewport, dark) {
-  const page = await open(viewport, dark, false, 2);
+  const page = await open(viewport, dark);
   const name = '흥-' + (viewport === phone ? '휴대폰' : '넓은화면') + (dark ? '-다크' : '-라이트') + '.webm';
   const encoder = spawn(process.env.FFMPEG_PATH || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe',
     '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libvpx-vp9', '-crf', '13',
@@ -124,7 +126,7 @@ async function record(viewport, dark) {
     await new Promise(ok => { v.onseeked = ok; });
     return [v.videoWidth, v.videoHeight, v.duration];
   }, (await readFile(file(name))).toString('base64'));
-  assert.deepEqual(size, [viewport.width * 2, viewport.height * 2, 4.6]);
+  assert.deepEqual(size, [viewport.width * 2.5, viewport.height * 2.5, 4.6]);
   console.log(name, size);
   await page.close();
 }
@@ -255,10 +257,11 @@ async function inspect(viewport, dark, before, shots) {
   if (mobile) console.log(tag, await colors(page, shot));
   const shape = await page.locator('#eggSheet').evaluate(d => {
     const rim = d.querySelector('.glass-rim path');
-    return [getComputedStyle(d.querySelector('.sheet-body')).overflowY, rim.getBBox().y + rim.getBBox().height - d.offsetHeight,
+    const body = d.querySelector('.sheet-body'), css = getComputedStyle(body);
+    return [body.inert && (css.overflowY === 'hidden' || css.opacity === '0'), rim.getBBox().y + rim.getBBox().height - d.offsetHeight,
       rim.ownerSVGElement.getScreenCTM().b, Number(d.querySelector('.cheek-plane circle').getAttribute('r'))];
   });
-  assert.ok(shape[0] === 'hidden' && Math.abs(shape[1]) < .01 && shape[2] === 0 && shape[3] > 12);
+  assert.ok(shape[0] && Math.abs(shape[1]) < .01 && shape[2] === 0 && shape[3] > 12);
   if (mobile && !before) for (const t of [1040, 1180, 1240, 1360]) await capture(3000 + t, '복귀' + t);
   const end = 3000 + (before ? 1400 : M.HUFF_MS);
   await at(page, end - 1000 / 60);
@@ -323,11 +326,202 @@ async function contactSheet(shots) {
   await page.close();
 }
 
-try {
-  if (options.includes('--영상')) {
-    for (const viewport of [phone, wide]) for (const dark of [false, true]) await record(viewport, dark);
+async function frame(page) {
+  return page.locator('#eggSheet').evaluate(d => {
+    const find = s => d.querySelector(s);
+    const body = find('.sheet-body'), panel = find('.turning-panel'), rim = find('.glass-rim path');
+    const box = d.getBoundingClientRect();
+    const parts = { 영상: '.egg-video', 제목: 'h2', 다음: '#eggNext', 닫기: '[data-close]', 목록: '.egg-bar', 곡: '.egg-list ol', 유리: '.glass-rim path' };
+    const sizes = {};
+    for (const [name, selector] of Object.entries(parts)) {
+      const el = find(selector), r = el.getBoundingClientRect(), css = getComputedStyle(el);
+      const opacity = +css.opacity * (body.contains(el) ? +getComputedStyle(body).opacity : 1);
+      sizes[name] = [r.x - box.x, r.y - box.y, r.width, r.height, opacity, parseFloat(css.borderRadius)];
+    }
+    return { 단계: d.dataset.huff, 너비: body.clientWidth, 막대: body.offsetWidth - body.clientWidth,
+      스크롤: body.scrollTop, 옆선: +getComputedStyle(find('.glass-rim stop')).stopOpacity,
+      회전: getComputedStyle(panel).transform, 외곽: rim.getAttribute('d'), 안쪽: panel.style.clipPath,
+      채움: getComputedStyle(rim).fill, 요소: sizes };
+  });
+}
+
+async function list(page, on) {
+  await page.locator('#eggListBtn').click();
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    await Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
+  });
+  assert.equal(await page.locator('#eggListBtn').getAttribute('aria-expanded'), String(on));
+}
+
+function pixels(a, b) {
+  const first = PNG.sync.read(a), second = PNG.sync.read(b);
+  let count = 0, max = 0, strong = 0;
+  for (let i = 0; i < first.data.length; i += 4) {
+    const diff = Math.max(Math.abs(first.data[i] - second.data[i]), Math.abs(first.data[i+1] - second.data[i+1]), Math.abs(first.data[i+2] - second.data[i+2]));
+    if (diff) count++;
+    if (diff > 15) strong++;
+    max = Math.max(max, diff);
   }
-  if (!options.includes('--영상')) {
+  return [count, strong, max];
+}
+
+async function inspectReturn(viewport, dark, expanded, before) {
+  const page = await open(viewport, dark, before);
+  // 외부 재생기가 없어도 실제 목록 제목의 글자 가장자리까지 확인한다.
+  await page.evaluate(() => {
+    document.querySelector('#eggTitle').textContent = document.querySelector('.egg-item span:last-child').textContent;
+  });
+  if (expanded) await list(page, true);
+  const label = [viewport.width, dark ? '다크' : '라이트', expanded ? '펼침' : '접힘', before || '수정'].join(' ');
+  const idle = await frame(page);
+  const box = await page.locator('#eggSheet').boundingBox();
+  const x = Math.max(0, box.x - 4), y = Math.max(0, Math.floor(box.y) - 4);
+  const clip = { x, y, width: viewport.width - 2 * x, height: viewport.height - (viewport === phone ? y : 2 * y) };
+  const shots = [];
+  async function pair(name, end, phase) {
+    async function step(t) {
+      if (phase !== 'closing') return at(page, t);
+      await page.evaluate(t => { window.시각 = t; }, t);
+      await page.clock.runFor(16);
+    }
+    for (let i = 12; i > 0; i--) await step(end - i * 1000 / 60);
+    const left = await frame(page), a = await page.screenshot({ clip });
+    await step(end);
+    const right = await frame(page), b = await page.screenshot({ clip });
+    assert.equal(left.단계, phase);
+    assert.equal(right.단계, 'idle');
+    const delta = Object.fromEntries(Object.entries(left.요소).map(([k, v]) => [k, v.map((x, i) => Math.abs(x - right.요소[k][i]))]));
+    const geometry = Object.values(delta).flatMap(v => v.slice(0, 4));
+    const diff = a.equals(b) ? [0, 0, 0] : pixels(a, b);
+    console.log(label, name, '위치·크기 최댓값', Math.max(...geometry).toFixed(5), '영상 농도', delta.영상[4],
+      '옆선', left.옆선, '화소 차이·15 초과·최대', diff);
+    if (!before) {
+      assert.deepEqual({ ...left, 단계: 'idle' }, right, label + name);
+      assert.deepEqual(right.요소, idle.요소);
+      assert.equal(diff[0], 0, label + name);
+    }
+    shots.push(before ? diff[0] : [a, b].map(pic => pic.toString('base64')));
+  }
+  async function press(t) {
+    if (!expanded) return tap(page, t);
+    await at(page, t);
+    const box = await page.locator('#eggSheet .sheet-head').boundingBox();
+    await page.mouse.move(box.x + 40, box.y + 32);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 40, box.y + 62);
+    await page.mouse.up();
+    await page.evaluate(() => document.getAnimations().filter(a => a instanceof CSSTransition).forEach(a => a.finish()));
+  }
+  await press(0);
+  await pair('도리', M.도리시간, 'shake');
+  await press(1100);
+  await press(2200);
+  await pair('흥', 2200 + M.HUFF_MS, 'huff');
+  if (expanded) {
+    await list(page, false);
+    const closed = await frame(page);
+    console.log(label, '다시 접은 뒤 막대', closed.막대);
+    if (!before) assert.equal(closed.막대, 0);
+    await list(page, true);
+  }
+  for (const t of [4500, 4700, 4900]) await press(t);
+  await at(page, 5409);
+  assert.equal((await state(page)).단계, 'huff');
+  // 촬영 중 실제 시간이 흘러도 창을 닫는 예비 타이머가 먼저 실행되지 않게 한다.
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  // 창 전체의 정상 하강은 따로 검증한다. 여기서는 그 이동만 멈춰 내부 복귀를 같은 자리에서 비교한다.
+  await page.addStyleTag({ content: `
+    #eggSheet.is-closing { transform: translateY(0); }
+    #eggSheet.is-closing::backdrop { opacity: 1; }
+    body:has(#eggSheet.is-closing) .page { transform: scale(.94) translateY(6px); filter: saturate(.9); }
+  ` });
+  const close = page.locator('#eggSheet [data-close]');
+  await close.evaluate(el => el.click());
+  // 키보드 눌림 표시와 창 하강을 제외해 내부 초기화만 비교한다.
+  await page.clock.runFor(200);
+  await close.evaluate(el => el.getAnimations().forEach(a => a.finish()));
+  await pair('중단', 5409 + 420, 'closing');
+  await page.close();
+  return shots;
+}
+
+async function resize(before) {
+  const short = { ...wide, height: 600 };
+  for (const [from, to] of [[wide, short], [short, wide]]) {
+    const page = await open(from, false, before);
+    await tap(page, 0);
+    await at(page, 300);
+    await page.setViewportSize(to);
+    await page.waitForFunction(h => document.documentElement.style.getPropertyValue('--app-h') === h + 'px', to.height);
+    await at(page, 600);
+    await at(page, M.도리시간 - 1000 / 60);
+    const width = () => page.locator('.egg-video').evaluate(el => el.clientWidth);
+    const last = await width();
+    await at(page, M.도리시간);
+    const end = await width();
+    console.log(before || '수정', '높이 변경', from.height, to.height, '영상 너비', last, end);
+    if (!before) {
+      assert.equal(last, end);
+      assert.equal((await frame(page)).막대 > 0, to === short);
+    }
+    await page.close();
+  }
+}
+
+async function compareReturns() {
+  const sheet = await browser.newPage();
+  await sheet.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 2400;
+    c.height = 3870;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f5f3f7';
+    ctx.fillRect(0, 0, c.width, c.height);
+    const text = (s, x, y, size, color = '#392e41') => {
+      ctx.fillStyle = color;
+      ctx.font = '600 ' + size + 'px "Malgun Gothic", sans-serif';
+      ctx.fillText(s, x, y);
+    };
+    text('흥   /   곡 화면으로 돌아오는 순간', 55, 78, 46);
+    text('실제 앱  ·  배율 2.5배  ·  각 쌍은 초기화 직전과 직후  ·  수치는 두 장에서 달라진 기기 화소 수  ·  중간 닫기는 하강과 눌림 효과를 분리', 55, 132, 24, '#756781');
+    let y = 200;
+    window.addRow = async ({ label, old, shots }) => {
+      text(label, 55, y, 28);
+      for (const [i, title] of ['도리도리', '흥', '중간 닫기'].entries()) {
+        const x = 55 + 770 * i;
+        text(title + '   ·   직전  /  직후', x, y + 42, 23, '#645571');
+        text(old[i].toLocaleString('ko-KR') + ' → 0화소', x + 505, y + 42, 23, '#097161');
+        for (const [j, data] of shots[i].entries()) {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + data;
+          await img.decode();
+          const k = Math.min(364 / img.width, 325 / img.height);
+          ctx.drawImage(img, x + j * 373 + (364 - img.width * k) / 2, y + 60 + (325 - img.height * k) / 2, img.width * k, img.height * k);
+        }
+      }
+      y += 460;
+    };
+    window.result = () => c.toDataURL().split(',')[1];
+  });
+  for (const viewport of [phone, wide]) for (const expanded of [false, true]) for (const dark of [false, true]) {
+    const label = [viewport.width + ' × ' + viewport.height, dark ? '다크' : '라이트', expanded ? '목록 펼침' : '목록 접힘'].join('   ·   ');
+    const old = await inspectReturn(viewport, dark, expanded, 'fe24bfa');
+    const shots = await inspectReturn(viewport, dark, expanded, false);
+    await sheet.evaluate(row => window.addRow(row), { label, old, shots });
+  }
+  await writeFile(file('복귀-프레임.png'), Buffer.from(await sheet.evaluate(() => window.result()), 'base64'));
+  await sheet.close();
+}
+
+try {
+  if (options.includes('--복귀')) {
+    await resize('fe24bfa');
+    await resize(false);
+    await compareReturns();
+  } else if (options.includes('--영상')) {
+    for (const viewport of [phone, wide]) for (const dark of [false, true]) await record(viewport, dark);
+  } else {
     const shots = {};
     for (const dark of [false, true]) {
       for (const before of [true, false]) await inspect(phone, dark, before, shots);
