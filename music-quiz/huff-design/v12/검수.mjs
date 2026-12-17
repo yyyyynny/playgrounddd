@@ -85,7 +85,7 @@ async function colors(page, shot) {
       const p = new DOMPoint(b.x + b.width * x, b.y + b.height * y).matrixTransform(el.getScreenCTM());
       return [p.x * devicePixelRatio, p.y * devicePixelRatio];
     };
-    return [point('.aperture', .5, .52), point('.spark', .5, .5), point('.cheek-plane circle', .33, .56),
+    return [point('.aperture', .5, .52), point('.spark', .5, .5), point('.cheek-plane > *', .33, .56),
       point('.features', .50, .36), point('.glass-rim path', .5, 0)];
   });
   const { data, width } = PNG.sync.read(shot);
@@ -259,9 +259,9 @@ async function inspect(viewport, dark, before, shots) {
     const rim = d.querySelector('.glass-rim path');
     const body = d.querySelector('.sheet-body'), css = getComputedStyle(body);
     return [body.inert && (css.overflowY === 'hidden' || css.opacity === '0'), rim.getBBox().y + rim.getBBox().height - d.offsetHeight,
-      rim.ownerSVGElement.getScreenCTM().b, Number(d.querySelector('.cheek-plane circle').getAttribute('r'))];
+      rim.ownerSVGElement.getScreenCTM().b, d.querySelector('.cheek-plane > *').getBBox().width];
   });
-  assert.ok(shape[0] && Math.abs(shape[1]) < .01 && shape[2] === 0 && shape[3] > 12);
+  assert.ok(shape[0] && Math.abs(shape[1]) < .01 && shape[2] === 0 && shape[3] > (before ? 24 : 19));
   if (mobile && !before) for (const t of [1040, 1180, 1240, 1360]) await capture(3000 + t, '복귀' + t);
   const end = 3000 + (before ? 1400 : M.HUFF_MS);
   await at(page, end - 1000 / 60);
@@ -366,13 +366,133 @@ function pixels(a, b) {
   return [count, strong, max];
 }
 
-async function inspectBulge() {
-  const { eyes, power } = makeHuffMotion(SPEC, M, 1);
+function peakPressure(shake) {
+  const { eyes, power } = makeHuffMotion(SPEC, M, 1, [0, 0], [0, 0], {}, shake);
   let peak = 0, pressure = 0;
-  for (let t = 0; t <= M.HUFF_MS; t++) {
+  for (let t = 0; t <= (shake ? M.도리시간 : M.HUFF_MS); t++) {
     const value = eyes.볼압력(t)[0] * power(t)[0];
     if (value > pressure) { peak = t; pressure = value; }
   }
+  return { peak, pressure };
+}
+
+// 영역만 촬영하면 크로미움에서 뒤쪽 흐림이 달라진다. 전체를 먼저 그린 뒤 필요한 부분만 읽는다.
+async function cropScreen(page, box) {
+  const screen = PNG.sync.read(await page.screenshot()), scale = screen.width / page.viewportSize().width;
+  const crop = new PNG({ width: Math.round(box.width * scale), height: Math.round(box.height * scale) });
+  PNG.bitblt(screen, crop, Math.floor(box.x * scale), Math.floor(box.y * scale), crop.width, crop.height, 0, 0);
+  return PNG.sync.write(crop);
+}
+
+async function sameRest(old, page, box) {
+  for (const p of [old, page]) await at(p, 2200 + M.HUFF_MS);
+  // 같은 색도 혼합식에서는 문자열 표기가 달라져 채움은 아래의 실제 화소로 비교한다.
+  const { 채움: a, ...before } = await frame(old), { 채움: b, ...after } = await frame(page);
+  assert.deepEqual(after, before);
+  const clip = { ...box, y: Math.floor(box.y), height: Math.ceil(box.height) };
+  const [diff] = pixels(await cropScreen(old, clip), await cropScreen(page, clip));
+  assert.equal(diff, 0);
+  return diff;
+}
+
+async function inspectCheeks() {
+  const shake = peakPressure(true).peak, huff = peakPressure(false).peak;
+  const rows = [], palette = [];
+  for (const viewport of [phone, wide]) for (const dark of [false, true]) {
+    const label = viewport.width + (dark ? '-다크' : '-라이트');
+    const old = await open(viewport, dark, '561ddc1'), page = await open(viewport, dark);
+    const box = await page.locator('#eggSheet').boundingBox();
+    const width = viewport === phone ? 250 : 620, height = width * .6;
+    const clip = { x: (viewport.width - width) / 2, y: Math.floor(box.y + box.height / 2 - height * .39), width, height };
+    const shots = [];
+    for (const [name, t] of [['도리', shake], ['흥', 2200 + huff]]) {
+      for (const p of [old, page]) {
+        for (const tapTime of t === shake ? [0] : [1100, 2200]) await tap(p, tapTime);
+        await at(p, t);
+        const shot = await cropScreen(p, clip);
+        shots.push(shot.toString('base64'));
+        if (p === page) await writeFile(file(name + '-' + label + '.png'), shot);
+        // 볼 안의 표본을 눈의 좌표계로 옮겨 실제 눈 윤곽에 가린 면적을 추정한다.
+        const overlap = await p.locator('.cheek-plane > *').evaluateAll(cheeks => cheeks.map((el, i) => {
+          const eye = document.querySelectorAll('.aperture')[i], b = el.getBBox();
+          const matrix = eye.getScreenCTM().inverse().multiply(el.getScreenCTM());
+          let hits = 0, total = 0;
+          for (let x = -99; x <= 99; x += 2) for (let y = -99; y <= 99; y += 2) {
+            if (x * x + y * y > 10000) continue;
+            const pt = new DOMPoint(b.x + b.width * (100 + x) / 200, b.y + b.height * (100 + y) / 200);
+            if (eye.isPointInFill(pt.matrixTransform(matrix))) hits++;
+            total++;
+          }
+          return +(100 * hits / total).toFixed(2);
+        }));
+        // 같은 자세에서 퀴즈만 숨겨 얼굴 안에 남은 배경의 영향을 센다.
+        const quiz = p.locator('.page');
+        await quiz.evaluate(el => el.style.visibility = 'hidden');
+        const diff = pixels(shot, await cropScreen(p, clip));
+        await quiz.evaluate(el => el.style.visibility = '');
+        if (p === page) {
+          assert.equal(diff[0], 0);
+          assert.ok(Math.max(...overlap) < 1);
+          assert.equal(await page.locator('.mouth').getAttribute('d'), await old.locator('.mouth').getAttribute('d'));
+        }
+        console.log(label, name, p === old ? '이전' : '수정', '양쪽 가림률', overlap, '배경 영향 화소·15 초과·최대', diff);
+      }
+    }
+    rows.push([label, shots]);
+    if (viewport === wide && dark) {
+      const face = page.locator('.face-set svg');
+      for (const tone of ['#ffa3bb', '#f7a8cf', '#ffb8c8']) {
+        await face.evaluate((svg, c) => svg.style.setProperty('--cheek-tone', c), tone);
+        const pic = await cropScreen(page, clip);
+        const { data, width } = PNG.sync.read(pic);
+        const b = await page.locator('.cheek-plane ellipse').first().boundingBox();
+        const i = 4 * (Math.floor((b.y + b.height / 2 - clip.y) * 2.5) * width + Math.floor((b.x + b.width / 2 - clip.x) * 2.5));
+        const rgb = [...data.subarray(i, i + 3)].join(' · ');
+        console.log('다크 볼 중심', tone, rgb);
+        palette.push([tone + '    /    ' + rgb, pic.toString('base64')]);
+      }
+      await face.evaluate(svg => svg.style.removeProperty('--cheek-tone'));
+    }
+    console.log(label, '곡 화면 차이', await sameRest(old, page, box));
+    await old.close();
+    await page.close();
+  }
+  const page = await browser.newPage();
+  async function sheet(title, columns, rows, name) {
+    const data = await page.evaluate(async ({ title, columns, rows }) => {
+      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+      const w = columns.length === 3 ? 670 : 530, h = w * .6;
+      canvas.width = (w + 16) * columns.length + 80;
+      canvas.height = 140 + rows.length * (h + 80);
+      ctx.fillStyle = '#f7f5f8';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#382c43';
+      ctx.font = 'bold 38px "Malgun Gothic"';
+      ctx.fillText(title, 48, 62);
+      ctx.font = 'bold 25px "Malgun Gothic"';
+      columns.forEach((text, i) => ctx.fillText(text, 48 + i * (w + 16), 116));
+      for (const [j, [label, shots]] of rows.entries()) {
+        const y = 140 + j * (h + 80);
+        for (const [i, shot] of shots.entries()) {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + shot;
+          await img.decode();
+          ctx.drawImage(img, 48 + i * (w + 16), y, w, h);
+        }
+        ctx.fillText(label, 48, y + h + 40);
+      }
+      return canvas.toDataURL().split(',')[1];
+    }, { title, columns, rows });
+    await writeFile(file(name + '.png'), Buffer.from(data, 'base64'));
+  }
+  await sheet('볼의 위치와 뒷화면 비침   /   실제 앱 2.5배', ['도리도리 전', '수정 후  ·  ' + shake + '밀리초', '흥 전', '수정 후  ·  ' + huff + '밀리초'], rows, '볼-장면표');
+  await sheet('다크 홍조   /   같은 자세와 농도에서 볼 중심의 빨강 · 초록 · 파랑 비교', palette.map(([c]) => c),
+    [['1280 × 860    ·    흥 ' + huff + '밀리초    ·    왼쪽 채택', palette.map(([, shot]) => shot)]], '채색비교');
+  await page.close();
+}
+
+async function inspectBulge() {
+  const { peak, pressure } = peakPressure(false);
   // 직선 끝과 볼 정점의 가로 거리. 회전한 유리와 회전 전 내용의 경로를 각각 읽는다.
   function edges(path) {
     const points = path.match(/[MLC][^MLCZ]+/g).map(s => [s[0], ...s.slice(1).trim().split(/\s+/).slice(-2).map(Number)]);
@@ -416,11 +536,7 @@ async function inspectBulge() {
       };
       assert.notDeepEqual(pixel(shot), pixel(bare));
     }
-    for (const p of [old, page]) await at(p, 2200 + M.HUFF_MS);
-    assert.deepEqual(await frame(page), await frame(old));
-    const clip = { ...box, y: Math.floor(box.y), height: Math.ceil(box.height) };
-    const [diff] = pixels(await old.screenshot({ clip }), await page.screenshot({ clip }));
-    assert.equal(diff, 0);
+    const diff = await sameRest(old, page, box);
     console.log(label, peak, '밀리초', '상자', box.width, '한쪽 폭', before.toFixed(3), '→', left.toFixed(3),
       '비율', (100 * left / box.width).toFixed(3) + '%', '투영 후 양쪽 폭', rim.widths.map(x => x.toFixed(3)), '복귀 차이', diff);
     await old.close();
@@ -448,9 +564,9 @@ async function inspectReturn(viewport, dark, expanded, before) {
       await page.clock.runFor(16);
     }
     for (let i = 12; i > 0; i--) await step(end - i * 1000 / 60);
-    const left = await frame(page), a = await page.screenshot({ clip });
+    const left = await frame(page), a = await cropScreen(page, clip);
     await step(end);
-    const right = await frame(page), b = await page.screenshot({ clip });
+    const right = await frame(page), b = await cropScreen(page, clip);
     assert.equal(left.단계, phase);
     assert.equal(right.단계, 'idle');
     const delta = Object.fromEntries(Object.entries(left.요소).map(([k, v]) => [k, v.map((x, i) => Math.abs(x - right.요소[k][i]))]));
@@ -577,7 +693,9 @@ async function compareReturns() {
 }
 
 try {
-  if (options.includes('--옆선')) {
+  if (options.includes('--볼')) {
+    await inspectCheeks();
+  } else if (options.includes('--옆선')) {
     await inspectBulge();
   } else if (options.includes('--복귀')) {
     await resize('fe24bfa');
