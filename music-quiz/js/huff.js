@@ -6,11 +6,78 @@
 import { HUFF_AFTER, HUFF_GAP, HUFF_MS, refusalStreak } from './egg.js';
 
 // 시안 값(proposals.json 의 시트 · 추천 시안 · 추천 조합). 시각은 ms, 응답초는 초
-export const M = {"HUFF_AFTER":HUFF_AFTER,"HUFF_GAP":HUFF_GAP,"HUFF_MS":HUFF_MS,"도리시간":896,"도리목표":[{"시각":0,"각도":0},{"시각":62,"각도":-4.6},{"시각":290,"각도":4},{"시각":590,"각도":0}],"도리표정":[{"시각":0,"입모음":0.13,"입위치":0.05,"볼압력":0.14},{"시각":92,"입모음":0.82,"입위치":0.55,"볼압력":0.85},{"시각":428,"입모음":0.72,"입위치":0.52,"볼압력":0.84},{"시각":604,"입모음":0,"입위치":0,"볼압력":0}],"얼굴길":[{"시각":0,"시선":-0.83,"얼굴축":-0.78},{"시각":228,"시선":0.75,"얼굴축":0.8},{"시각":536,"시선":0,"얼굴축":0}],"흥목표":[{"시각":0,"각도":0,"발광":1},{"시각":106,"각도":29},{"시각":285,"각도":24},{"시각":950,"각도":0},{"시각":1136,"발광":0}],"스프링":{"도리":{"응답초":0.28,"감쇠비":1},"회전":{"감쇠비":0.86,"응답초":0.3},"눈꺼풀":{"감쇠비":1,"응답초":0.17},"턱":{"감쇠비":1,"응답초":0.24},"발광":{"감쇠비":1,"응답초":0.13,"회복응답초":0.205},"시선":{"감쇠비":1,"응답초":0.099},"기울기":{"감쇠비":1,"응답초":0.18},"깜빡임":{"감쇠비":1,"응답초":0.096,"회복응답초":0.236},"입":{"감쇠비":1,"응답초":0.21},"볼":{"감쇠비":1,"응답초":0.31},"잔힘":{"감쇠비":1,"응답초":0.47}},"소등시간":256,"표면":{"영상꺼짐":0.48,"눈켜짐":0.5,"글자꺼짐":0.72},"원근너비배수":2,"시각재질":{"옆선폭":10.5},"정지시각":480};
-export const SPEC = {"이름":"살금 앵두눈","눈":{"너비":25,"높이":32,"간격":48,"중심높이":51,"어깨":0.49,"윗둥글기":0.6,"아랫둥글기":0.62,"이동폭":6.2,"속눈썹":3.7,"반사점":0.235,"볼빛":0.21,"밝은색":"#765c72","어두운색":"#d0bfd8","비낌":0,"볼너비":6.6,"볼높이":3.1,"볼팽창":10},"입":{"모양":"삐죽","너비":12.8,"두께":5.2,"높이":72,"쏠림":8.2},"시작":{"열림":0.99,"시선":0,"턱":0,"눈차":0.005,"기울기":0,"감김":0,"입모음":0,"입위치":0},"눈목표":[{"시각":0,"열림":0.97,"턱":0.12,"기울기":1,"입모음":0.54,"입위치":0.58},{"시각":40,"시선":0.93},{"시각":270,"열림":0.82,"턱":0.43,"눈차":0.035,"기울기":3,"입모음":0.95,"입위치":0.92},{"시각":568,"시선":-0.57,"기울기":1,"눈차":-0.012,"입모음":0.21,"입위치":-0.19},{"시각":782,"시선":0.89,"기울기":3,"눈차":0.035,"입모음":0.8,"입위치":0.83}],"보조목표":[{"시각":0,"볼압력":0.26,"잔힘":0,"탄성":0,"풀림":0},{"시각":112,"탄성":0.045},{"시각":190,"탄성":0},{"시각":282,"볼압력":0.92},{"시각":360,"잔힘":0.86},{"시각":570,"볼압력":0.27,"잔힘":0.52},{"시각":800,"볼압력":0.7,"잔힘":0.32},{"시각":1005,"잔힘":0,"풀림":0.9},{"시각":1050,"볼압력":0.13}],"시선스프링":{"감쇠비":1,"응답초":0.23}};
+export const M = {
+  HUFF_AFTER, HUFF_GAP, HUFF_MS, 도리시간: 896,
+  도리목표: [
+    {시각: 0, 각도: 0, 발광: 1},
+    {시각: 62, 각도: -4.6},
+    {시각: 290, 각도: 4},
+    {시각: 590, 각도: 0, 발광: 0}
+  ],
+  도리표정: [
+    {시각: 0, 입모음: 0.13, 입위치: 0.05, 볼압력: 0.14},
+    {시각: 92, 입모음: 0.82, 입위치: 0.55, 볼압력: 0.85},
+    {시각: 428, 입모음: 0.72, 입위치: 0.52, 볼압력: 0.84},
+    {시각: 604, 입모음: 0, 입위치: 0, 볼압력: 0}
+  ],
+  얼굴길: [
+    {시각: 0, 시선: -0.83, 얼굴축: -0.78},
+    {시각: 228, 시선: 0.75, 얼굴축: 0.8},
+    {시각: 536, 시선: 0, 얼굴축: 0}
+  ],
+  흥목표: [
+    {시각: 0, 각도: 0, 발광: 1},
+    {시각: 106, 각도: 29},
+    {시각: 285, 각도: 24},
+    {시각: 940, 각도: 4},
+    {시각: 1060, 각도: 0},
+    {시각: 1176, 발광: 0}
+  ],
+  스프링: {
+    도리: {응답초: 0.28, 감쇠비: 1},
+    회전: {감쇠비: 0.86, 응답초: 0.3},
+    눈꺼풀: {감쇠비: 1, 응답초: 0.17},
+    턱: {감쇠비: 1, 응답초: 0.24},
+    발광: {감쇠비: 1, 응답초: 0.13, 회복응답초: 0.42},
+    시선: {감쇠비: 1, 응답초: 0.099},
+    기울기: {감쇠비: 1, 응답초: 0.18},
+    깜빡임: {감쇠비: 1, 응답초: 0.096, 회복응답초: 0.236},
+    입: {감쇠비: 1, 응답초: 0.21},
+    볼: {감쇠비: 1, 응답초: 0.31},
+    잔힘: {감쇠비: 1, 응답초: 0.47}
+  },
+  표면: {영상꺼짐: 0.48, 눈켜짐: 0.5, 글자꺼짐: 0.72}, 원근너비배수: 2, 시각재질: {옆선폭: 10.5}, 정지시각: 480
+};
+export const SPEC = {
+  이름: "살금 앵두눈", 눈: {너비: 25, 높이: 32, 간격: 48, 중심높이: 51, 어깨: 0.49, 윗둥글기: 0.6, 아랫둥글기: 0.62, 이동폭: 6.2, 속눈썹: 3.7, 반사점: 0.235, 밝은색: "#765c72", 어두운색: "#a584a3", 비낌: 0, 홍조반경: [8.3, 3.4], 팽창반경: [12.4, 10.2]},
+  입: {모양: "삐죽", 너비: 12.8, 두께: 5.2, 높이: 72, 쏠림: 8.2},
+  시작: {열림: 0.99, 시선: 0, 턱: 0, 눈차: 0.005, 기울기: 0, 감김: 0, 입모음: 0, 입위치: 0},
+  눈목표: [
+    {시각: 0, 열림: 0.97, 턱: 0.12, 기울기: 1, 입모음: 0.54, 입위치: 0.58},
+    {시각: 40, 시선: 0.93},
+    {시각: 270, 열림: 0.82, 턱: 0.43, 눈차: 0.035, 기울기: 3, 입모음: 0.95, 입위치: 0.92},
+    {시각: 568, 시선: -0.57, 기울기: 1, 눈차: -0.012, 입모음: 0.21, 입위치: -0.19},
+    {시각: 782, 시선: 0.89, 기울기: 3, 눈차: 0.035, 입모음: 0.8, 입위치: 0.83},
+    {시각: 1010, 시선: 0.22, 기울기: 1, 눈차: 0.012, 턱: 0.16, 입위치: 0.38}
+  ],
+  보조목표: [
+    {시각: 0, 볼압력: 0.26, 잔힘: 0, 탄성: 0, 풀림: 0},
+    {시각: 112, 탄성: 0.045},
+    {시각: 190, 탄성: 0},
+    {시각: 282, 볼압력: 0.92},
+    {시각: 360, 잔힘: 0.86},
+    {시각: 570, 볼압력: 0.27, 잔힘: 0.52},
+    {시각: 800, 볼압력: 0.7, 잔힘: 0.32},
+    {시각: 1005, 잔힘: 0, 풀림: 0.38},
+    {시각: 1060, 볼압력: 0.2}
+  ],
+  시선스프링: {감쇠비: 1, 응답초: 0.23}
+};
 // 표정 세부(시안의 비교 스위치) — 추천 조합. 1 켬 · 0 끔(한쪽 물결 입선 · 눈의 탄력은 떨림처럼 보여 끔)
 const FX = { 빵빵: 1, 옆선: 1, 거절입: 1, 등장: 1, 버팀: 1, 볼: 1, 복귀: 1, 입선: 0, 탄력: 0, 반사: 1 };
-const MODE = { 고정: true, 차분: true };
+// ponytail: 초당 30장 기준으로 한 장 먼저 정착 — 더 느린 화면까지 보장하려면 실제 표시 간격을 반영한다.
+const REST_MS = 1000 / 30;
+const CLOSE_MS = 420;
 
 function spring(x, velocity, goal, dt, damping, response) {
   const w = 2 * Math.PI / response, a = x - goal, s = dt / 1000;
@@ -53,9 +120,19 @@ function mountEyes(svg,withMouth=true) {
   const eye='<g class="eye"><path class="lash"/><path class="aperture"/><ellipse class="spark"/></g>';
   const light='볼빛-'+(mountEyes.serial=(mountEyes.serial||0)+1);
   svg.style.setProperty('--cheek-light','url(#'+light+')');
-  svg.innerHTML='<defs><radialGradient id="'+light+'" cx=".44" cy=".34" r=".68"><stop offset="0" class="cheek-lit" stop-opacity=".66"/><stop offset=".46" stop-opacity=".74"/><stop offset=".72" stop-opacity=".60"/><stop offset="1" stop-opacity="0"/></radialGradient></defs><g class="features"><g class="cheek-plane"><circle/><circle/></g><g class="cheeks"><ellipse/><ellipse/></g><g class="gaze">'+eye+eye+'</g><path class="mouth" data-line="on"/></g>';
-  return {svg, planes:[...svg.querySelectorAll('.cheek-plane circle')], features:svg.querySelector('.features'),gaze:svg.querySelector('.gaze'), cheeks:svg.querySelector('.cheeks'), mouth:svg.querySelector('.mouth'),
+  svg.innerHTML='<defs><radialGradient id="'+light+'"><stop offset=".32"/><stop offset=".64" stop-opacity=".74"/><stop offset=".86" stop-opacity=".24"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>'+
+    '<g class="features"><g class="cheek-plane"><ellipse/><ellipse/></g><g class="gaze">'+eye+eye+'</g><path class="mouth" data-line="on"/></g>';
+  return {svg, cheeks:svg.querySelector('.cheek-plane'), features:svg.querySelector('.features'),gaze:svg.querySelector('.gaze'), mouth:svg.querySelector('.mouth'),
     pair:[...svg.querySelectorAll('.eye')].map(el=>({el, lash:el.children[0], aperture:el.children[1], spark:el.children[2]}))};
+}
+
+// 윗끝은 아랫눈꺼풀 바로 밑에 두고, 넓은 홍조가 아래로 둥글게 차오르게 한다.
+function cheekShape(g,outer,gaze,chin,volume) {
+  const puff=ease(volume);
+  const [rx,ry]=g.홍조반경.map((r,i)=>r+(g.팽창반경[i]-r)*puff);
+  const cx=80+outer*(g.간격*.5+g.너비*(.08+.03*puff))+.75*gaze*g.이동폭;
+  const cy=g.중심높이+g.높이*.48-3.45*volume-.75*3.5*chin+ry;
+  return {cx,cy,rx,ry};
 }
 
 function paintEyes(parts,spec,pose,side,fx={},tilt=0) {
@@ -73,14 +150,10 @@ function paintEyes(parts,spec,pose,side,fx={},tilt=0) {
   const chin=pose.턱+.29*settle, volume=puff*(fx.빵빵||0), turn=(pose.얼굴축||0)*side;
   const radians=tilt*Math.PI/180, sx=Math.cos(radians), shear=Math.sin(radians)*(parts.perspectiveSlope||0);
   parts.features.setAttribute('transform','matrix('+[sx,shear,0,1,80*(1-sx)+turn*2.6,-80*shear].join(' ')+')');
-  parts.cheeks.setAttribute('opacity',(g.볼빛+.045*puff)*(1-ease(volume*2.4)));
-  const radius=3.5+spec.눈.볼팽창*volume;
-
+  parts.cheeks.style.setProperty('--puff',ease(volume));
   for(const [i,cheek] of [...parts.cheeks.children].entries()){
-    const outer=i*2-1, cx=80+outer*(g.간격*.5+g.너비*.48+1.1*volume), cy=g.중심높이+g.높이*.37;
-    const ball=parts.planes[i];
-    ball.setAttribute('cx',cx);ball.setAttribute('cy',cy);ball.setAttribute('r',radius);ball.setAttribute('opacity',.56*volume);
-    cheek.setAttribute('cx',cx);cheek.setAttribute('cy',cy);cheek.setAttribute('rx',g.볼너비*.5);cheek.setAttribute('ry',g.볼높이*.5);
+    const {cx,cy,rx,ry}=cheekShape(g,i*2-1,gaze,chin,volume);
+    cheek.setAttribute('cx',cx);cheek.setAttribute('cy',cy);cheek.setAttribute('rx',rx);cheek.setAttribute('ry',ry);
   }
   parts.gaze.setAttribute('transform','translate('+gaze*g.이동폭+' '+(-3.5*chin)+')');
   parts.pair.forEach(({el,lash,aperture,spark},i)=>{
@@ -141,21 +214,19 @@ function heldPose(spec,m) {
   return pose;
 }
 
-function makeHuffMotion(spec,m,dir,old=[0,0],energy=[0,0],from={},shake=false,mode={고정:true,차분:true}) {
-  const gesture=mode.차분?m:m.이전거절;
-  const end=shake?gesture.도리시간:m.HUFF_MS;
-  const endLight=shake&&mode.고정?m.HUFF_GAP+m.소등시간:end;
-  const yaw=makeTrack(shake?gesture.도리목표:m.흥목표,'각도',old,shake?(mode.차분?m.스프링.도리:gesture.회전스프링):m.스프링.회전,dir,end);
-  const light=mode.고정?[{시각:0,발광:1},{시각:m.HUFF_GAP,발광:0}]:m.이전거절.도리점등;
-  const power=makeTrack(shake?light:m.흥목표,'발광',energy,m.스프링.발광,1,endLight);
-  const keys=(shake?[{시각:0,...spec.시작},...gesture.도리표정,...gesture.얼굴길]:[{시각:0,얼굴축:0},...spec.눈목표,...(spec.보조목표??[])]).sort((a,b)=>a.시각-b.시각);
+function makeHuffMotion(spec,m,dir,old=[0,0],energy=[0,0],from={},shake=false) {
+  const end=shake?m.도리시간:m.HUFF_MS;
+  const goals=shake?m.도리목표:m.흥목표;
+  const yaw=makeTrack(goals,'각도',old,shake?m.스프링.도리:m.스프링.회전,dir,end-REST_MS);
+  const power=makeTrack(goals,'발광',energy,m.스프링.발광,1,end-REST_MS);
+  const keys=(shake?[{시각:0,...spec.시작},...m.도리표정,...m.얼굴길]:[{시각:0,얼굴축:0},...spec.눈목표,...(spec.보조목표??[])]).sort((a,b)=>a.시각-b.시각);
   const channels={열림:'눈꺼풀',눈차:'눈꺼풀',시선:'시선',턱:'턱',기울기:'기울기',감김:'깜빡임',입모음:'입',입위치:'입',볼압력:'볼',잔힘:'잔힘',탄성:'눈꺼풀',풀림:'입',얼굴축:'턱'};
   const eyes={};
   for(const [name,kind] of Object.entries(channels)){
     const settings=kind==='시선'?(spec.시선스프링??m.스프링.시선):m.스프링[kind];
-    eyes[name]=makeTrack(keys,name,from[name]??[spec.시작[name]??0,0],settings,1,shake&&mode.고정?end:0,spec.시작[name]??0);
+    eyes[name]=makeTrack(keys,name,from[name]??[spec.시작[name]??0,0],settings,1,shake?end:0,spec.시작[name]??0);
   }
-  eyes.다물기=makeTrack([{시각:0,힘:shake?1:0}],'힘',from.다물기??[0,0],m.스프링.입,1,shake&&mode.고정?end:0);
+  eyes.다물기=makeTrack([{시각:0,힘:shake?1:0}],'힘',from.다물기??[0,0],m.스프링.입,1,shake?end:0);
   eyes.입방향=makeTrack([{시각:0,방향:dir}],'방향',from.입방향??[dir,0],m.스프링.입);
   return {yaw,power,eyes};
 }
@@ -168,8 +239,10 @@ function paintHuffSurface(sheet,parts,spec,pose,dir,energy,angle,m,fx) {
 
 
   const tilt=Math.max(-1,Math.min(1,angle/m.흥목표[1].각도));
-  sheet.style.setProperty('--rim-left',(.20+.16*tilt).toFixed(2));
-  sheet.style.setProperty('--rim-right',(.20-.16*tilt).toFixed(2));
+  // 소등할 때 평상시 유리의 양 끝 농도까지 돌려놓는다.
+  const rim=.34-.14*energy;
+  sheet.style.setProperty('--rim-left',(rim+.12*tilt).toFixed(3));
+  sheet.style.setProperty('--rim-right',(rim-.12*tilt).toFixed(3));
   paintEyes(parts,spec,pose,dir,fx,angle);
 }
 
@@ -177,13 +250,23 @@ function setOutline(stage,pressure,angle=stage.angle||0) {
   const w=stage.width,h=stage.height;
   if(!w||!h)return;
   stage.angle=angle;
-  const pad=Math.min(stage.edgeRoom,w*.035),left=pad,right=w-pad,r=Math.min(stage.topRadius??26,26,w*.09);
-  const eye=stage.parts?.spec?.눈,scale=(stage.faceWidth||w*.9)/160;
+  const pad=Math.min(stage.edgeRoom,w*.035),r=Math.min(stage.topRadius??26,26,w*.09);
+  // 정면의 직선도 분할점이 달라지면 가장자리 계조가 달라진다. 압력이 없을 때는 이전 분할점을 유지한다.
+  const faceWidth=pressure?stage.faceWidth:Math.min(322,Math.round(w*.9));
+  const eye=stage.parts?.spec?.눈,scale=faceWidth/160;
   const middle=h/2+(eye?eye.중심높이+eye.높이*.37-50:12.8)*scale;
-  const span=Math.min(h*.30,Math.max(h*.20,scale*40.5)),bulge=pad*pressure;
-  if(stage.lastAngle===angle&&stage.lastBulge===bulge&&stage.lastMid===middle&&stage.lastWidth===w&&stage.lastHeight===h&&stage.lastSpan===span&&stage.lastRb===stage.bottomRadius)return;
-  Object.assign(stage,{lastAngle:angle,lastBulge:bulge,lastMid:middle,lastWidth:w,lastHeight:h,lastSpan:span,lastRb:stage.bottomRadius});
+  // 390폭에서 얼굴 너비 322에 옆선 10.5였다. 쉬는 유리의 여백과 부푸는 폭은 별개다.
+  const span=Math.min(h*.30,Math.max(h*.20,scale*40.5)),bulge=stage.edgeRoom*(faceWidth/322)*pressure;
+  if(stage.lastAngle===angle&&stage.lastBulge===bulge&&stage.lastMid===middle&&stage.lastWidth===w&&stage.lastHeight===h&&stage.lastSpan===span&&stage.lastRb===stage.bottomRadius&&stage.lastRoom===stage.room)return;
+  Object.assign(stage,{lastAngle:angle,lastBulge:bulge,lastMid:middle,lastWidth:w,lastHeight:h,lastSpan:span,lastRb:stage.bottomRadius,lastRoom:stage.room});
   const p=Math.round(w*stage.depth),radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
+  // 화면 끝을 역투영해 테두리까지 들어오는 거리만큼만 해당 옆선을 안으로 옮긴다.
+  const room=w/2+stage.room;
+  function inset(side) {
+    const divisor=cos-side*room*sin/p;
+    return divisor>0 && pressure ? Math.max(pad,w/2+bulge-room/divisor) : pad;
+  }
+  const left=inset(-1),right=w-inset(1);
   // 볼 높이에서 최대가 되고 직선과 만나는 양끝에서 기울기와 굽음이 함께 0이 된다.
   function trace(projected){
     const parts=[];
@@ -226,7 +309,7 @@ export function initHuff(dlg) {
   const panel = dlg.querySelector('.turning-panel'), body = dlg.querySelector('.sheet-body'), face = dlg.querySelector('.face-set svg');
   const stage = { panel, rim: dlg.querySelector('.glass-rim path'), depth: M.원근너비배수, edgeRoom: M.시각재질.옆선폭, parts: mountEyes(face, true), pressure: 0 };
   let phase = 'idle', started = 0, frame = 0, dir = 1, shaking = false, count = 0, lastTap = -Infinity;
-  let yaw = () => [0, 0], power = () => [0, 0], eyes = null;
+  let yaw = () => [0, 0], power = () => [0, 0], eyes = null, closingLight = null;
   const pending = [];
   const age = () => performance.now() - started;
   const freeze = (tracks, t) => Object.fromEntries(Object.entries(tracks).map(([k, track]) => [k, track(t)]));
@@ -234,22 +317,29 @@ export function initHuff(dlg) {
   function measure() {
     if (!dlg.offsetWidth) return;
     const css = getComputedStyle(dlg);
-    Object.assign(stage, { width: dlg.offsetWidth, height: dlg.offsetHeight, faceWidth: face.clientWidth, topRadius: parseFloat(css.borderTopLeftRadius) || 0, bottomRadius: parseFloat(css.borderBottomLeftRadius) || 0 });
+    const box = dlg.getBoundingClientRect();
+    const room = Math.min(box.left, innerWidth - box.right) - parseFloat(getComputedStyle(stage.rim).strokeWidth) / 2;
+    Object.assign(stage, { width: dlg.offsetWidth, height: dlg.offsetHeight, faceWidth: face.getBoundingClientRect().width, room, topRadius: parseFloat(css.borderTopLeftRadius) || 0, bottomRadius: parseFloat(css.borderBottomLeftRadius) || 0 });
     stage.parts.perspectiveSlope = stage.height / (2 * stage.width * M.원근너비배수);
     dlg.style.setProperty('--huff-p', `${Math.round(stage.width * M.원근너비배수)}px`); // 좁은 휴대폰 · 넓은 화면이 같은 정도로 돌아서 보이게
     setOutline(stage, stage.pressure, stage.angle || 0);
   }
-  new ResizeObserver(measure).observe(dlg);
+  const observer = new ResizeObserver(measure);
+  observer.observe(dlg);
+  observer.observe(document.documentElement); // 창이 최대 너비에 닿은 뒤에도 양옆 공간은 바뀐다.
 
   function phaseTo(name) {
     phase = name; started = performance.now();
     dlg.dataset.huff = name;
-    body.inert = name !== 'idle'; // 흔들리는 동안 목록 · 영상은 못 건드린다(스크롤 막대도 숨겨 부푼 옆선 틈으로 비치지 않게 — style.css)
+    body.inert = name !== 'idle';
   }
   function paint(t) {
     const still = reduce.matches, a = still ? 0 : yaw(t)[0];
-    panel.style.transform = still ? '' : `perspective(var(--huff-p)) rotateY(${a}deg)`;
     const energy = clamp(power(t)[0]) * (shaking ? FX.등장 : 1);
+    // 유리는 끝까지 돈다. 글자와 영상은 보이기 전에 평면으로 돌아와야 글꼴과 모서리가 다시 맞춰지지 않는다.
+    const light = closingLight ? closingLight(t) : energy;
+    const angle = a * ease((light - M.표면.글자꺼짐) / (1 - M.표면.글자꺼짐));
+    panel.style.transform = angle ? `perspective(var(--huff-p)) rotateY(${angle}deg)` : '';
     const pose = still
       ? (shaking ? { ...SPEC.시작, ...M.도리표정[1], 다물기: 1 } : heldPose(SPEC, M))
       : eyes ? poseAt(eyes, t) : { ...SPEC.시작 };
@@ -260,7 +350,7 @@ export function initHuff(dlg) {
   }
   function reset() {
     cancelAnimationFrame(frame); frame = 0;
-    yaw = () => [0, 0]; power = () => [0, 0]; eyes = null; pending.length = 0; shaking = false;
+    yaw = () => [0, 0]; power = () => [0, 0]; eyes = closingLight = null; pending.length = 0; shaking = false;
     phaseTo('idle');
     panel.style.transform = '';
     for (const k of ['--ui', '--video', '--eyes', '--rim-left', '--rim-right']) dlg.style.removeProperty(k);
@@ -270,10 +360,10 @@ export function initHuff(dlg) {
     frame = 0;
     const t = age();
     if (phase === 'shake' || phase === 'huff') {
-      const limit = phase === 'shake' ? M.HUFF_GAP + M.소등시간 : M.HUFF_MS; // 도리도리 뒤에도 1.5초는 얼굴을 켜 둔다(다음 누름이 같은 얼굴로 이어지게)
+      const limit = phase === 'shake' ? M.도리시간 : M.HUFF_MS;
       if (phase === 'shake' && pending.length && t >= M.도리시간) { begin(pending.shift(), true); return; }
       if (t >= limit) { reset(); return; }
-    } else if (phase === 'closing' && t >= 420) { reset(); return; }
+    } else if (phase === 'closing' && t >= CLOSE_MS) { reset(); return; }
     if (phase === 'idle') return;
     paint(t);
     frame = requestAnimationFrame(tick);
@@ -288,7 +378,7 @@ export function initHuff(dlg) {
     if (previous !== dir) for (const k of ['시선', '기울기', '눈차', '입위치', '얼굴축']) if (from[k]) from[k] = from[k].map((v) => -v);
     phaseTo(shake ? 'shake' : 'huff');
     dlg.style.setProperty('--huff-dir', dir);
-    ({ yaw, power, eyes } = makeHuffMotion(SPEC, M, dir, old, energy, from, shake, MODE));
+    ({ yaw, power, eyes } = makeHuffMotion(SPEC, M, dir, old, energy, from, shake));
     paint(0); wake();
     if (!shake) count = 0;
   }
@@ -301,22 +391,34 @@ export function initHuff(dlg) {
     const shake = count < M.HUFF_AFTER;
     try { navigator.vibrate?.(shake ? 10 : 18); } catch { /* 진동 미지원 */ }
     // 도리도리가 끝나기 전에 또 누르면 끝난 뒤 같은 도리도리를 한 번 더(겹쳐 섞이면 두 종류처럼 보였다)
-    if (shake && phase === 'shake' && age() < M.도리시간) { pending.push(side); return; }
+    const t = now - started;
+    if (shake && phase === 'shake' && t < M.도리시간) {
+      pending.push(side);
+      // 이미 예약된 두 동작 사이로 영상이 번쩍이지 않게 한다. 꺼진 뒤라면 다음 동작과 함께 켠다.
+      const energy = power(t);
+      if (energy[1] >= 0 || energy[0] > M.표면.눈켜짐) {
+        const hold = makeTrack([{ 시각: 0, 발광: 1 }], '발광', energy, M.스프링.발광);
+        power = ms => hold(ms - t);
+      }
+      return;
+    }
     if (!shake) pending.length = 0;
     begin(side, shake);
   }
   // 흔들리거나 삐진 중에 닫으면 그 자세에서 정면으로 돌아오며 얼굴이 꺼진다(창은 app.js 가 내려보낸다)
   function close() {
     if (phase === 'idle' || phase === 'closing') return;
-    const t = age(), angle = yaw(t), energy = power(t);
+    const t = age(), angle = yaw(t), energy = power(t), light = power;
+    // 중간 닫기의 빠른 소등이 회전 중인 손잡이와 닫기 버튼을 먼저 정면으로 끌어오지 않게 한다.
+    closingLight = dt => light(t + dt)[0];
     if (eyes) { const from = eyes; eyes = Object.fromEntries(Object.entries(from).map(([k, track]) => [k, (dt) => track(t + dt)])); }
     pending.length = 0;
     phaseTo('closing');
-    yaw = makeTrack([{ 시각: 0, 각도: 0 }], '각도', angle, M.스프링.회전);
-    power = makeTrack([{ 시각: 0, 발광: 0 }], '발광', energy, M.스프링.발광);
+    yaw = makeTrack([{ 시각: 0, 각도: 0 }], '각도', angle, M.스프링.회전, 1, CLOSE_MS - REST_MS);
+    power = makeTrack([{ 시각: 0, 발광: 0 }], '발광', energy, M.스프링.발광, 1, CLOSE_MS - REST_MS);
     wake();
   }
   dlg.addEventListener('close', reset);
   return { refuse, close };
 }
-export { makeHuffMotion, makeTrack }; // 테스트용
+export { makeHuffMotion, makeTrack, setOutline, cheekShape }; // 테스트용
