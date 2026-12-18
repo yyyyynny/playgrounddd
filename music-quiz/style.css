@@ -417,13 +417,9 @@ body:has(.sheet[open]:not(.is-closing)) .page { transform: scale(.94) translateY
 :root[data-theme="dark"] .face-set svg { --face-ink: var(--night-ink); --cheek-tone: #ffa3bb; }
 .features, .lash, .mouth { fill: var(--face-ink); }
 .mouth[data-line="on"] { fill: none; stroke: var(--face-ink); stroke-width: 1.8; stroke-linecap: round; }
-.cheeks { fill: #d88688; }
-:root[data-theme="dark"] .cheeks { fill: var(--cheek-tone); }
-.cheek-plane { fill: var(--cheek-light); opacity: calc(.56 * var(--puff)); }
-/* 볼이 작아지는 곁눈질에서도 분홍이 검붉어지지 않게 중심 농도를 남긴다. */
-:root[data-theme="dark"] .cheek-plane { fill: var(--cheek-night); opacity: calc(.56 + .32 * var(--puff)); }
+.cheek-plane { fill: var(--cheek-light); opacity: calc(.14 + .25 * var(--puff)); }
+:root[data-theme="dark"] .cheek-plane { opacity: calc(.18 + .69 * var(--puff)); }
 .face-set stop { stop-color: var(--cheek-tone); }
-.face-set .cheek-lit { stop-color: color-mix(in srgb, var(--cheek-tone) 65%, white); }
 .spark { fill: color-mix(in srgb, #fff 78%, var(--face-ink)); }
 :root[data-theme="dark"] .spark { fill: #fff7ef; }
 

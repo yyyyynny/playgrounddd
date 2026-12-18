@@ -49,7 +49,7 @@ export const M = {
   표면: {영상꺼짐: 0.48, 눈켜짐: 0.5, 글자꺼짐: 0.72}, 원근너비배수: 2, 시각재질: {옆선폭: 10.5}, 정지시각: 480
 };
 export const SPEC = {
-  이름: "살금 앵두눈", 눈: {너비: 25, 높이: 32, 간격: 48, 중심높이: 51, 어깨: 0.49, 윗둥글기: 0.6, 아랫둥글기: 0.62, 이동폭: 6.2, 속눈썹: 3.7, 반사점: 0.235, 볼빛: 0.21, 밝은색: "#765c72", 어두운색: "#a584a3", 비낌: 0, 볼너비: 6.6, 볼높이: 3.1, 볼팽창: 10},
+  이름: "살금 앵두눈", 눈: {너비: 25, 높이: 32, 간격: 48, 중심높이: 51, 어깨: 0.49, 윗둥글기: 0.6, 아랫둥글기: 0.62, 이동폭: 6.2, 속눈썹: 3.7, 반사점: 0.235, 밝은색: "#765c72", 어두운색: "#a584a3", 비낌: 0, 홍조반경: [8.3, 3.4], 팽창반경: [12.4, 10.2]},
   입: {모양: "삐죽", 너비: 12.8, 두께: 5.2, 높이: 72, 쏠림: 8.2},
   시작: {열림: 0.99, 시선: 0, 턱: 0, 눈차: 0.005, 기울기: 0, 감김: 0, 입모음: 0, 입위치: 0},
   눈목표: [
@@ -120,18 +120,19 @@ function mountEyes(svg,withMouth=true) {
   const eye='<g class="eye"><path class="lash"/><path class="aperture"/><ellipse class="spark"/></g>';
   const light='볼빛-'+(mountEyes.serial=(mountEyes.serial||0)+1);
   svg.style.setProperty('--cheek-light','url(#'+light+')');
-  svg.style.setProperty('--cheek-night','url(#'+light+'-밤)');
-  svg.innerHTML='<defs><radialGradient id="'+light+'" cx=".44" cy=".34" r=".68"><stop offset="0" class="cheek-lit" stop-opacity=".66"/><stop offset=".46" stop-opacity=".74"/><stop offset=".72" stop-opacity=".60"/><stop offset="1" stop-opacity="0"/></radialGradient>'+
-    '<radialGradient id="'+light+'-밤"><stop offset=".56"/><stop offset=".76" stop-opacity=".76"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>'+
-    '<g class="features"><g class="cheek-plane"><ellipse/><ellipse/></g><g class="cheeks"><ellipse/><ellipse/></g><g class="gaze">'+eye+eye+'</g><path class="mouth" data-line="on"/></g>';
-  return {svg, planes:svg.querySelector('.cheek-plane'), features:svg.querySelector('.features'),gaze:svg.querySelector('.gaze'), cheeks:svg.querySelector('.cheeks'), mouth:svg.querySelector('.mouth'),
+  svg.innerHTML='<defs><radialGradient id="'+light+'"><stop offset=".32"/><stop offset=".64" stop-opacity=".74"/><stop offset=".86" stop-opacity=".24"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>'+
+    '<g class="features"><g class="cheek-plane"><ellipse/><ellipse/></g><g class="gaze">'+eye+eye+'</g><path class="mouth" data-line="on"/></g>';
+  return {svg, cheeks:svg.querySelector('.cheek-plane'), features:svg.querySelector('.features'),gaze:svg.querySelector('.gaze'), mouth:svg.querySelector('.mouth'),
     pair:[...svg.querySelectorAll('.eye')].map(el=>({el, lash:el.children[0], aperture:el.children[1], spark:el.children[2]}))};
 }
 
-// 눈동자보다 조금 덜 움직이며 볼이 찰수록 아래·바깥쪽으로 퍼진다.
-function cheekPosition(g,outer,gaze,chin,volume) {
-  return [80+outer*(g.간격*.5+g.너비*(.11+.07*volume))+.75*gaze*g.이동폭,
-    g.중심높이+g.높이*.5+volume-.75*3.5*chin];
+// 윗끝은 아랫눈꺼풀 바로 밑에 두고, 넓은 홍조가 아래로 둥글게 차오르게 한다.
+function cheekShape(g,outer,gaze,chin,volume) {
+  const puff=ease(volume);
+  const [rx,ry]=g.홍조반경.map((r,i)=>r+(g.팽창반경[i]-r)*puff);
+  const cx=80+outer*(g.간격*.5+g.너비*(.08+.03*puff))+.75*gaze*g.이동폭;
+  const cy=g.중심높이+g.높이*.48-3.45*volume-.75*3.5*chin+ry;
+  return {cx,cy,rx,ry};
 }
 
 function paintEyes(parts,spec,pose,side,fx={},tilt=0) {
@@ -149,15 +150,10 @@ function paintEyes(parts,spec,pose,side,fx={},tilt=0) {
   const chin=pose.턱+.29*settle, volume=puff*(fx.빵빵||0), turn=(pose.얼굴축||0)*side;
   const radians=tilt*Math.PI/180, sx=Math.cos(radians), shear=Math.sin(radians)*(parts.perspectiveSlope||0);
   parts.features.setAttribute('transform','matrix('+[sx,shear,0,1,80*(1-sx)+turn*2.6,-80*shear].join(' ')+')');
-  parts.cheeks.setAttribute('opacity',(g.볼빛+.045*puff)*(1-ease(volume*2.4)));
-  parts.planes.style.setProperty('--puff',volume);
-  const radius=3.5+g.볼팽창*volume;
-
+  parts.cheeks.style.setProperty('--puff',ease(volume));
   for(const [i,cheek] of [...parts.cheeks.children].entries()){
-    const [cx,cy]=cheekPosition(g,i*2-1,gaze,chin,volume);
-    const plane=parts.planes.children[i];
-    plane.setAttribute('cx',cx);plane.setAttribute('cy',cy);plane.setAttribute('rx',radius*.83);plane.setAttribute('ry',radius*.45);
-    cheek.setAttribute('cx',cx);cheek.setAttribute('cy',cy);cheek.setAttribute('rx',g.볼너비*.5);cheek.setAttribute('ry',g.볼높이*.5);
+    const {cx,cy,rx,ry}=cheekShape(g,i*2-1,gaze,chin,volume);
+    cheek.setAttribute('cx',cx);cheek.setAttribute('cy',cy);cheek.setAttribute('rx',rx);cheek.setAttribute('ry',ry);
   }
   parts.gaze.setAttribute('transform','translate('+gaze*g.이동폭+' '+(-3.5*chin)+')');
   parts.pair.forEach(({el,lash,aperture,spark},i)=>{
@@ -425,4 +421,4 @@ export function initHuff(dlg) {
   dlg.addEventListener('close', reset);
   return { refuse, close };
 }
-export { makeHuffMotion, makeTrack, setOutline, cheekPosition }; // 테스트용
+export { makeHuffMotion, makeTrack, setOutline, cheekShape }; // 테스트용

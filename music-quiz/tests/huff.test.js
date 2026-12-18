@@ -1,16 +1,32 @@
 // 「흥」 동작 — 스프링 궤적이 이어지는지, 첫째 · 둘째 거절이 늘 같은 반응인지(코덱스 11차 시안의 재제작 검사를 옮김)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cheekPosition, makeHuffMotion, makeTrack, M, SPEC, setOutline } from '../js/huff.js';
+import { cheekShape, makeHuffMotion, makeTrack, M, SPEC, setOutline } from '../js/huff.js';
 
-test('부푼 볼은 곁눈질을 따라가며 양쪽 눈 바로 아래에 머문다', () => {
+test('볼은 시선을 따라가고 부풀수록 커지고 둥글어지며 눈과 입을 덮지 않는다', () => {
   const g = SPEC.눈;
   for (const side of [-1, 1]) {
-    const [x, y] = cheekPosition(g, side, 1, .6, .9);
-    const [front, level] = cheekPosition(g, side, 0, 0, .9);
-    const offset = side * (x - 80 - g.이동폭) - g.간격 / 2;
-    assert.ok(x > front && x < front + g.이동폭 && y < level);
-    assert.ok(offset > 0 && offset < g.너비 * .25 && y > g.중심높이 + g.높이 * .45);
+    const front = cheekShape(g, side, 0, 0, .9), glance = cheekShape(g, side, 1, .6, .9);
+    const offset = side * (glance.cx - 80 - g.이동폭) - g.간격 / 2;
+    assert.ok(glance.cx > front.cx && glance.cx < front.cx + g.이동폭 && glance.cy < front.cy);
+    assert.ok(offset > 0 && offset < g.너비 * .25);
+    let last = cheekShape(g, side, 0, 0, 0);
+    assert.ok(last.rx * 2 > g.너비 * .6 && glance.ry / glance.rx > .75);
+    for (const v of [.2, .5, .9, 1]) {
+      const next = cheekShape(g, side, 0, 0, v);
+      assert.ok(next.rx > last.rx && next.ry / next.rx > last.ry / last.rx);
+      last = next;
+    }
+    for (const shake of [true, false]) {
+      const { eyes } = makeHuffMotion(SPEC, M, 1, [0, 0], [0, 0], {}, shake);
+      for (let t = 0; t < (shake ? M.도리시간 : M.HUFF_MS); t += 16) {
+        const v = eyes.볼압력(t)[0], chin = eyes.턱(t)[0] + .29 * eyes.잔힘(t)[0];
+        const { cx, cy, rx, ry } = cheekShape(g, side, eyes.시선(t)[0], chin, v);
+        const mouth = 80 + SPEC.입.쏠림 * eyes.입위치(t)[0] * (1 - .95 * v);
+        assert.ok(cy - ry > g.중심높이 + g.높이 * .47 - 3.65 * v - 3.5 * chin);
+        assert.ok(side * (cx - mouth) - rx > SPEC.입.너비 * .53 + .9);
+      }
+    }
   }
 });
 

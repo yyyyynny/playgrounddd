@@ -384,8 +384,8 @@ async function cropScreen(page, box) {
   return PNG.sync.write(crop);
 }
 
-async function sameRest(old, page, box) {
-  for (const p of [old, page]) await at(p, 2200 + M.HUFF_MS);
+async function sameRest(old, page, box, lastTap = 2200) {
+  for (const p of [old, page]) await at(p, lastTap + M.HUFF_MS);
   // 같은 색도 혼합식에서는 문자열 표기가 달라져 채움은 아래의 실제 화소로 비교한다.
   const { 채움: a, ...before } = await frame(old), { 채움: b, ...after } = await frame(page);
   assert.deepEqual(after, before);
@@ -395,6 +395,12 @@ async function sameRest(old, page, box) {
   return diff;
 }
 
+async function faceClip(page, viewport) {
+  const box = await page.locator('#eggSheet').boundingBox();
+  const width = viewport === phone ? 250 : 620, height = width * .6;
+  return { x: (viewport.width - width) / 2, y: Math.floor(box.y + box.height / 2 - height * .39), width, height };
+}
+
 async function inspectCheeks() {
   const shake = peakPressure(true).peak, huff = peakPressure(false).peak;
   const rows = [], palette = [];
@@ -402,8 +408,7 @@ async function inspectCheeks() {
     const label = viewport.width + (dark ? '-다크' : '-라이트');
     const old = await open(viewport, dark, '561ddc1'), page = await open(viewport, dark);
     const box = await page.locator('#eggSheet').boundingBox();
-    const width = viewport === phone ? 250 : 620, height = width * .6;
-    const clip = { x: (viewport.width - width) / 2, y: Math.floor(box.y + box.height / 2 - height * .39), width, height };
+    const clip = await faceClip(page, viewport);
     const shots = [];
     for (const [name, t] of [['도리', shake], ['흥', 2200 + huff]]) {
       for (const p of [old, page]) {
@@ -458,37 +463,96 @@ async function inspectCheeks() {
     await page.close();
   }
   const page = await browser.newPage();
-  async function sheet(title, columns, rows, name) {
-    const data = await page.evaluate(async ({ title, columns, rows }) => {
-      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-      const w = columns.length === 3 ? 670 : 530, h = w * .6;
-      canvas.width = (w + 16) * columns.length + 80;
-      canvas.height = 140 + rows.length * (h + 80);
-      ctx.fillStyle = '#f7f5f8';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#382c43';
-      ctx.font = 'bold 38px "Malgun Gothic"';
-      ctx.fillText(title, 48, 62);
-      ctx.font = 'bold 25px "Malgun Gothic"';
-      columns.forEach((text, i) => ctx.fillText(text, 48 + i * (w + 16), 116));
-      for (const [j, [label, shots]] of rows.entries()) {
-        const y = 140 + j * (h + 80);
-        for (const [i, shot] of shots.entries()) {
-          const img = new Image();
-          img.src = 'data:image/png;base64,' + shot;
-          await img.decode();
-          ctx.drawImage(img, 48 + i * (w + 16), y, w, h);
-        }
-        ctx.fillText(label, 48, y + h + 40);
-      }
-      return canvas.toDataURL().split(',')[1];
-    }, { title, columns, rows });
-    await writeFile(file(name + '.png'), Buffer.from(data, 'base64'));
-  }
-  await sheet('볼의 위치와 뒷화면 비침   /   실제 앱 2.5배', ['도리도리 전', '수정 후  ·  ' + shake + '밀리초', '흥 전', '수정 후  ·  ' + huff + '밀리초'], rows, '볼-장면표');
-  await sheet('다크 홍조   /   같은 자세와 농도에서 볼 중심의 빨강 · 초록 · 파랑 비교', palette.map(([c]) => c),
+  await sheet(page, '볼의 위치와 뒷화면 비침   /   실제 앱 2.5배', ['도리도리 전', '수정 후  ·  ' + shake + '밀리초', '흥 전', '수정 후  ·  ' + huff + '밀리초'], rows, '볼-장면표');
+  await sheet(page, '다크 홍조   /   같은 자세와 농도에서 볼 중심의 빨강 · 초록 · 파랑 비교', palette.map(([c]) => c),
     [['1280 × 860    ·    흥 ' + huff + '밀리초    ·    왼쪽 채택', palette.map(([, shot]) => shot)]], '채색비교');
   await page.close();
+}
+
+async function sheet(page, title, columns, rows, name) {
+  const data = await page.evaluate(async ({ title, columns, rows }) => {
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    const w = columns.length === 3 ? 670 : columns.length === 4 ? 530 : 400, h = w * .6;
+    canvas.width = (w + 16) * columns.length + 80;
+    canvas.height = 140 + rows.length * (h + 80);
+    ctx.fillStyle = '#f7f5f8';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#382c43';
+    ctx.font = 'bold 38px "Malgun Gothic"';
+    ctx.fillText(title, 48, 62);
+    ctx.font = 'bold 25px "Malgun Gothic"';
+    columns.forEach((text, i) => ctx.fillText(text, 48 + i * (w + 16), 116));
+    for (const [j, [label, shots]] of rows.entries()) {
+      const y = 140 + j * (h + 80);
+      for (const [i, shot] of shots.entries()) {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + shot;
+        await img.decode();
+        ctx.drawImage(img, 48 + i * (w + 16), y, w, h);
+      }
+      ctx.fillText(label, 48, y + h + 40);
+    }
+    return canvas.toDataURL().split(',')[1];
+  }, { title, columns, rows });
+  await writeFile(file(name + '.png'), Buffer.from(data, 'base64'));
+}
+
+async function inspectPuff() {
+  const moments = [['도리 시작', 420], ['도리 최고', 300 + peakPressure(true).peak], ['흥 시작', 2820],
+    ['첫 버팀', 2960], ['흥 최고', 2700 + peakPressure(false).peak], ['숨 고르기', 3490], ['끝', 3890]];
+  const columns = moments.map(([name, t]) => name + '   ·   ' + t / 1000 + '초');
+  const board = await browser.newPage(), candidates = [];
+  for (const viewport of [phone, wide]) {
+    const rows = [];
+    for (const dark of [false, true]) {
+      const mode = dark ? '다크' : '라이트', key = viewport.width + '-' + mode;
+      const old = await open(viewport, dark, '2c1370f'), page = await open(viewport, dark);
+      const clip = await faceClip(page, viewport);
+      async function capture(p, radii) {
+        // 실제 앱의 볼 반경만 바꿔 같은 시각과 농도로 비교한다.
+        if (radii) await p.evaluate(async ([홍조반경, 팽창반경]) => {
+          const { SPEC } = await import('./js/huff.js');
+          Object.assign(SPEC.눈, { 홍조반경, 팽창반경 });
+        }, radii);
+        const shots = [];
+        await tap(p, 300);
+        for (const [name, t] of moments) {
+          if (t === 2820) {
+            await tap(p, 1500);
+            await tap(p, 2700, dark ? viewport.width - 30 : 30);
+          }
+          await at(p, t);
+          const shot = await cropScreen(p, clip);
+          shots.push(shot.toString('base64'));
+          if (p === page) await writeFile(file(key + '-' + t + '.png'), shot);
+          if (!radii && viewport === wide && dark) {
+            const shape = await p.locator('.cheek-plane').evaluate(g => {
+              const b = g.firstElementChild.getBBox();
+              return [b.width, b.height, b.height / b.width, +getComputedStyle(g).opacity];
+            });
+            console.log(name, p === old ? '이전' : '수정', '너비·높이·비율·농도', shape.map(v => +v.toFixed(3)));
+          }
+        }
+        return shots;
+      }
+      const before = await capture(old), after = await capture(page);
+      rows.push([mode + '   ·   이전', before], [mode + '   ·   수정', after]);
+      console.log(key, '곡 화면 차이', await sameRest(old, page, await page.locator('#eggSheet').boundingBox(), 2700));
+      await old.close();
+      await page.close();
+      if (viewport === wide) {
+        for (const [label, radii] of [['가   ·   가로형', [[7.6, 3], [11.5, 7.7]]],
+          ['나   ·   둥근 타원   /   채택'], ['다   ·   원형에 가까운 볼', [[9.2, 3.9], [13.6, 12.6]]]]) {
+          const p = radii && await open(viewport, dark);
+          candidates.push([mode + '   /   ' + label, p ? await capture(p, radii) : after]);
+          if (p) await p.close();
+        }
+      }
+    }
+    await sheet(board, '홍조와 볼 부풀기   /   ' + viewport.width + ' × ' + viewport.height + '   ·   시연 영상 기준', columns, rows, '볼-' + viewport.width);
+  }
+  await sheet(board, '볼 모양 세 가지   /   1280 × 860   ·   같은 자세와 농도', columns, candidates, '볼-후보');
+  await board.close();
 }
 
 async function inspectBulge() {
@@ -693,7 +757,9 @@ async function compareReturns() {
 }
 
 try {
-  if (options.includes('--볼')) {
+  if (options.includes('--팽창')) {
+    await inspectPuff();
+  } else if (options.includes('--볼')) {
     await inspectCheeks();
   } else if (options.includes('--옆선')) {
     await inspectBulge();
