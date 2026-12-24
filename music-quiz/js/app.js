@@ -758,7 +758,7 @@ $('newsAll').addEventListener('click', () => { showNews(CHANGELOG, '업데이트
 // 풀던 중에 화면이 저절로 바뀌면 안 되므로 새로고침은 누를 때만 한다
 const VERSION_CHECK_GAP = 60000; // 확인 간격(ms) — 탭을 자주 오가도 요청은 1분에 한 번
 // ponytail: 한계 — 새로고침 전에 다시 받아 둘 파일을 손으로 적어 둔다(브라우저가 옛 파일을 계속 쓰지 않게). 파일을 더하면 여기도 더한다
-const APP_FILES = ['./', 'style.css', 'js/app.js', 'js/songs.js', 'js/grade.js', 'js/player.js', 'js/wave.js', 'js/egg.js', 'js/version.js'];
+const APP_FILES = ['./', 'style.css', 'js/app.js', 'js/songs.js', 'js/grade.js', 'js/player.js', 'js/wave.js', 'js/egg.js', 'js/huff.js', 'js/version.js'];
 let lastVersionCheck = performance.now(); // 막 연 직후에는 확인하지 않는다
 let dismissedVersion = null;
 async function checkNewVersion() {
